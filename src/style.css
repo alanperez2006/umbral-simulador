@@ -2207,3 +2207,4 @@ aside.stack:after {
     padding: 0.6rem 0;
   }
 }
+.message .intro { white-space: pre-line; }

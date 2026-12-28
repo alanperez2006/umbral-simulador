@@ -25,6 +25,8 @@ import {
   UsersRound,
 } from 'lucide-react'
 import { type Mode, type Entry, type Scene, type Outcome, resolveRoute, steps, title } from './case.ts'
+import { emailSteps } from './email.ts'
+const allSteps: Record<string, import('./case.ts').Step> = {...steps, ...emailSteps}
 import '@fontsource/source-serif-4/latin-400.css'
 import '@fontsource/source-serif-4/latin-600.css'
 import '@fontsource/source-serif-4/latin-700.css'
@@ -41,7 +43,7 @@ const photosByPath = import.meta.glob<string>(
 )
 const photo = (name: string) => photosByPath['./archivo/' + name + '.webp']
 
-type Game = { mode: Mode; path: number[] }
+type Game = { mode: Mode; path: number[]; caseId?: 'acceso' | 'correo' }
 type Session = { active?: Game; last?: Game; mode: Mode; open: boolean }
 const storageKey = 'umbral.sesion.1'
 const modes: Mode[] = ['Aprendizaje', 'Práctica']
@@ -54,7 +56,7 @@ function restore(): Session {
           game &&
           (!modes.includes(game.mode) ||
             !Array.isArray(game.path) ||
-            (typeof resolveRoute(game.path).current === 'string') !== (game === s.active))
+            (typeof resolveRoute(game.path, game.caseId).current === 'string') !== (game === s.active))
         )
           throw Error()
       }
@@ -67,11 +69,14 @@ function restore(): Session {
 }
 
 function phasesFor(scene: Scene) {
+  if (scene === 'mensaje') return ['Mensaje', 'Decisión', 'Respuesta']
+  if (scene === 'pagina' || scene === 'datos') return ['Mensaje', 'Página', 'Respuesta']
+  if (scene === 'confirmacion') return ['Mensaje', 'Verificación']
   return scene === 'seguimiento' ? ['Solicitud', 'Seguimiento'] : ['Solicitud', 'Alcance', 'Condiciones']
 }
 
 function SessionProgress({ game, open }: { game?: Game; open: () => void }) {
-  const current = resolveRoute(game?.path ?? []).current
+  const current = resolveRoute(game?.path ?? [], game?.caseId).current
   const percent =
     typeof current === 'string'
       ? Math.round((100 * (game?.path.length ?? 0)) / phasesFor(current).length)
@@ -105,7 +110,7 @@ const cases = [
     tags: 'Accesos · Privilegios · Vigencia',
   },
   {
-    name: 'Correo sospechoso',
+    name: 'Una actualización pendiente',
     image: 'correo',
     category: 'Ciberseguridad',
     level: 'Baja',
@@ -137,7 +142,7 @@ function Catalog({
 }: {
   session: Session
   select: (m: Mode) => void
-  start: () => void
+  start: (id: 'acceso' | 'correo') => void
   resume: () => void
 }) {
   const [filter, setFilter] = useState(0)
@@ -149,9 +154,9 @@ function Catalog({
   const groups = [
     matches,
     ...filters.slice(1, 3).map((f) => matches.filter((c) => c.category === f)),
-    matches.filter((c) => session.last && c === cases[0]),
+    matches.filter((c) => session.last && c.image === (session.last.caseId ?? 'acceso')),
   ]
-  const continuing = session.active?.mode === session.mode
+  const continuing = (id: string) => session.active?.mode === session.mode && (session.active.caseId ?? 'acceso') === id
   return (
     <>
       <section className="hero portada">
@@ -229,9 +234,9 @@ function Catalog({
                     {c.time} min
                   </span>
                 </span>
-                {c === cases[0] ? (
-                  <button className="wine" onClick={continuing ? resume : start}>
-                    {continuing ? 'Continuar' : session.last ? 'Repetir caso' : 'Abrir caso'}
+                {c !== cases[2] ? (
+                  <button className="wine" onClick={() => continuing(c.image) ? resume() : start(c.image as 'acceso' | 'correo')}>
+                    {continuing(c.image) ? 'Continuar' : session.last && (session.last.caseId ?? 'acceso') === c.image ? 'Repetir caso' : 'Abrir caso'}
                     <ArrowRight />
                   </button>
                 ) : (
@@ -264,7 +269,10 @@ function Catalog({
   )
 }
 
-function CaseHeader({ mode, home, result }: { mode: Mode; home: () => void; result?: Outcome }) {
+function CaseHeader({ mode, home, result, caseId }: { mode: Mode; home: () => void; result?: Outcome; caseId?: string }) {
+  const isEmail = caseId === 'correo'
+  const caseTitle = isEmail ? 'Una actualización pendiente' : title
+  const number = isEmail ? '02' : '01'
   return (
     <section className={'hero ' + (result ? 'cierre' : 'caso')}>
       <div className="crumb">
@@ -275,17 +283,17 @@ function CaseHeader({ mode, home, result }: { mode: Mode; home: () => void; resu
         /{' '}
         {result ? (
           <>
-            Caso 01 / <b>Resultado</b>
+            Caso {number} / <b>Resultado</b>
           </>
         ) : (
-          <b>Caso 01</b>
+          <b>Caso {number}</b>
         )}
       </div>
-      <h1>{result ? 'Análisis de tus decisiones' : title}</h1>
+      <h1>{result ? 'Análisis de tus decisiones' : caseTitle}</h1>
       {result ? (
         <div className="headingResult">
           <div>
-            <h3>Caso 01: {title}</h3>
+            <h3>Caso {number}: {caseTitle}</h3>
             <p>
               {result.title} · {mode}
             </p>
@@ -294,7 +302,7 @@ function CaseHeader({ mode, home, result }: { mode: Mode; home: () => void; resu
         </div>
       ) : (
         <>
-          <p className="intro">Solicitud de acceso temporal</p>
+          <p className="intro">{isEmail ? 'Un mensaje del proveedor' : 'Solicitud de acceso temporal'}</p>
           <div className="meta">
             <span className="badge">
               {mode === 'Aprendizaje' ? <GraduationCap /> : <Target />}
@@ -303,13 +311,13 @@ function CaseHeader({ mode, home, result }: { mode: Mode; home: () => void; resu
             <span>
               <Level />
               <span>
-                <small>Dificultad: </small>Media
+                <small>Dificultad: </small>{isEmail ? 'Baja' : 'Media'}
               </span>
             </span>
             <span>
               <Clock3 />
               <span>
-                <small>Duración: ~ </small>10 min
+                <small>Duración: ~ </small>{isEmail ? 8 : 10} min
               </span>
             </span>
             <span>
@@ -326,7 +334,7 @@ function CaseHeader({ mode, home, result }: { mode: Mode; home: () => void; resu
 }
 
 function Help({ scene }: { scene: Scene }) {
-  const step = steps[scene]
+  const step = allSteps[scene]
   return (
     <div className="help">
       <h2 className="eyebrow">Aprendizaje (opcional)</h2>
@@ -358,7 +366,7 @@ function Help({ scene }: { scene: Scene }) {
 }
 
 function Dossier({ scene, mode, choose }: { scene: Scene; mode: Mode; choose: (i: number) => void }) {
-  const step = steps[scene]
+  const step = allSteps[scene]
   const phases = phasesFor(scene)
   const photos = {
     solicitud: 'credencial',
@@ -366,6 +374,7 @@ function Dossier({ scene, mode, choose }: { scene: Scene; mode: Mode; choose: (i
     seguimiento: 'acceso',
     limitado: 'condiciones',
     amplio: 'alcance',
+    mensaje:'correo', pagina:'correo', datos:'correo', confirmacion:'solicitud',
   }
   return (
     <div className="dossier">
@@ -381,7 +390,7 @@ function Dossier({ scene, mode, choose }: { scene: Scene; mode: Mode; choose: (i
         <div className="sheet">
           <div className="rowline eyebrow">
             <span className="label">{step.source}</span>
-            <span className="ruled">Caso 01</span>
+            <span className="ruled">Caso {['mensaje','pagina','datos','confirmacion'].includes(scene) ? '02' : '01'}</span>
           </div>
           <div className="message">
             <img className="photo" alt="" src={photo(photos[scene])} />
@@ -432,7 +441,7 @@ function Dossier({ scene, mode, choose }: { scene: Scene; mode: Mode; choose: (i
       <aside className="stack">
         <div className="sheet">
           <h2 className="eyebrow">Dossier del caso</h2>
-          <ul className="facts">
+          {['mensaje','pagina','datos','confirmacion'].includes(scene) ? <ul className="facts"><li><FileText/><span><b>Asunto</b> Actualización pendiente</span></li><li><UserRound/><span><b>Remitente</b> Soporte de cuentas</span></li><li><Clock3/><span><b>Plazo solicitado</b> Antes de las 12:00 p. m.</span></li><li><Folder/><span><b>Servicio</b> Portal de facturas</span></li><li><KeyRound/><span><b>Entorno</b> Simulación ficticia</span></li></ul> : <ul className="facts">
             <li>
               <UserRound />
               <span>
@@ -464,6 +473,7 @@ function Dossier({ scene, mode, choose }: { scene: Scene; mode: Mode; choose: (i
               </span>
             </li>
           </ul>
+          }
           {mode === 'Aprendizaje' && <Help scene={scene} />}
         </div>
       </aside>
@@ -532,12 +542,13 @@ function App() {
   const [session, set] = useState(restore)
   const [panel, setPanel] = useState<'guide' | 'progress' | 'restart'>()
   const [showingLast, showResult] = useState(false)
+  const [pendingCase, setPendingCase] = useState<'acceso' | 'correo'>('acceso')
   const dialog = useRef<HTMLDialogElement>(null)
 
   const game = showingLast ? session.last : session.open ? (session.active ?? session.last) : undefined
-  const route = resolveRoute(game?.path ?? [])
+  const route = resolveRoute(game?.path ?? [], game?.caseId)
   const result = typeof route.current === 'string' ? undefined : route.current
-  const page = game ? (result ? 'Resultado' : title) : 'Archivo de decisiones'
+  const page = game ? (result ? 'Resultado' : game.caseId === 'correo' ? 'Una actualización pendiente' : title) : 'Archivo de decisiones'
   useEffect(() => {
     try {
       sessionStorage.setItem(storageKey, JSON.stringify(session))
@@ -564,21 +575,22 @@ function App() {
     setPanel(undefined)
     set({ ...session, open: true, mode: session.active!.mode })
   }
-  function begin(mode: Mode) {
+  function begin(mode: Mode, caseId: 'acceso' | 'correo' = pendingCase) {
     showResult(false)
     setPanel(undefined)
-    set({ ...session, active: { mode, path: [] }, mode, open: true })
+    set({ ...session, active: { mode, path: [], caseId }, mode, open: true })
   }
-  function requestStart(mode: Mode) {
+  function requestStart(mode: Mode, caseId: 'acceso' | 'correo') {
+    setPendingCase(caseId)
     if (session.active) {
       set({ ...session, mode })
       setPanel('restart')
-    } else begin(mode)
+    } else begin(mode, caseId)
   }
   function choose(index: number) {
     if (!game) return
     const next = { ...game, path: [...game.path, index] }
-    if (typeof resolveRoute(next.path).current === 'string') set({ ...session, active: next })
+    if (typeof resolveRoute(next.path, next.caseId).current === 'string') set({ ...session, active: next })
     else set({ ...session, active: undefined, last: next })
   }
   return (
@@ -604,20 +616,20 @@ function App() {
         {!game ? (
           <Catalog
             session={session}
-            start={() => requestStart(session.mode)}
+            start={(id) => requestStart(session.mode, id)}
             resume={resume}
             select={(mode) => set({ ...session, mode })}
           />
         ) : (
           <>
-            <CaseHeader home={home} mode={game.mode} result={result} />
+            <CaseHeader home={home} mode={game.mode} result={result} caseId={game.caseId} />
             {typeof route.current === 'string' ? (
               <Dossier key={route.current} scene={route.current} mode={game.mode} choose={choose} />
             ) : (
               <Results
                 entries={route.entries}
                 result={route.current}
-                replay={() => requestStart(game.mode)}
+                replay={() => requestStart(game.mode, game.caseId ?? 'acceso')}
                 home={home}
               />
             )}

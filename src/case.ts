@@ -1,5 +1,6 @@
+import { emailSteps } from './email.ts'
 export type Mode = 'Aprendizaje' | 'Práctica'
-export type Scene = 'solicitud' | 'alcance' | 'limitado' | 'amplio' | 'seguimiento'
+export type Scene = 'solicitud' | 'alcance' | 'limitado' | 'amplio' | 'seguimiento' | 'mensaje' | 'pagina' | 'datos' | 'confirmacion'
 export type Outcome = {
   title: string
   considered: string
@@ -13,7 +14,7 @@ export type Choice = {
   next: Scene | Outcome
 }
 export type Step = {
-  phase: 'Solicitud' | 'Alcance' | 'Condiciones' | 'Seguimiento'
+  phase: 'Solicitud' | 'Alcance' | 'Condiciones' | 'Seguimiento' | 'Mensaje' | 'Página' | 'Respuesta' | 'Verificación'
   source: string
   message: string
   fact: string
@@ -24,7 +25,7 @@ export type Step = {
 }
 
 export const title = 'Un acceso para ayer'
-export const steps: Record<Scene, Step> = {
+export const steps: Record<Exclude<Scene, 'mensaje' | 'pagina' | 'datos' | 'confirmacion'>, Step> = {
   solicitud: {
     phase: 'Solicitud',
     source: 'Solicitud de acceso',
@@ -279,12 +280,13 @@ export interface Entry {
 }
 
 // Reconstruct the route from choices, so a saved result cannot diverge from its history.
-export function resolveRoute(path: number[]) {
-  let current: Scene | Outcome = 'solicitud'
+export function resolveRoute(path: number[], caseId = 'acceso') {
+  let current: Scene | Outcome = caseId === 'correo' ? 'mensaje' : 'solicitud'
+  const all: Record<string, Step> = {...steps, ...emailSteps}
   const entries: Entry[] = []
   for (const index of path) {
     if (typeof current !== 'string' || !Number.isInteger(index)) throw Error('Ruta inválida')
-    const step: Step = steps[current]
+    const step: Step = all[current]
     const choice: Choice = step.choices[index]
     if (!choice) throw Error('Opción inválida')
     entries.push({ scene: current, step, choice })
