@@ -3,8 +3,6 @@ import { controlSteps, type ControlScene } from './control.ts'
 export type Mode = 'Aprendizaje' | 'Práctica'
 type AccessScene = 'solicitud' | 'alcance' | 'limitado' | 'amplio' | 'seguimiento'
 export type Scene = AccessScene | EmailScene | ControlScene
-const roots = { acceso: 'solicitud', correo: 'mensaje', control: 'cierre' } as const
-export type CaseId = keyof typeof roots
 export type Outcome = {
   title: string
   considered: string
@@ -58,7 +56,7 @@ export const steps: Record<AccessScene, Step> = {
       {
         action: 'Aprobar el acceso',
         detail: 'Habilitar el perfil completo por tres días para atender la urgencia.',
-        recap: 'Habilitaste el perfil completo antes de verificar la autorización.',
+        recap: 'Habilitaste el perfil completo sin contar con la autorización requerida.',
         next: 'seguimiento',
       },
       {
@@ -74,7 +72,7 @@ export const steps: Record<AccessScene, Step> = {
         next: {
           title: 'Solicitud detenida sin evaluar alternativas',
           considered:
-            'Evitaste conceder permisos sin autorización. Andrea sigue sin una vía para atender al cliente.',
+            'Evitaste conceder permisos sin autorización. Queda por definir cómo atender al cliente a tiempo.',
           review:
             'La solicitud no aclaraba si Andrea necesitaba exportar. Devuélvela con preguntas concretas y ofrece revisar un perfil de consulta.',
           lesson: 'Cuando falta información, identifica qué permitiría retomar el pedido con seguridad.',
@@ -194,7 +192,7 @@ export const steps: Record<AccessScene, Step> = {
         detail: 'Documentar el riesgo, el retiro y la revisión de registros. Esperar autorización.',
         recap: 'Documentaste los límites técnicos y elevaste la excepción para decisión.',
         next: {
-          title: 'Excepción evaluada',
+          title: 'Excepción pendiente de autorización',
           considered:
             'Explicaste la función adicional, el plazo y la revisión de registros. El acceso queda pendiente de decisión y Andrea aún no puede usarlo.',
           review:
@@ -239,7 +237,7 @@ export const steps: Record<AccessScene, Step> = {
       'El perfil completo de Andrea ya está activo. Al revisar el expediente encontramos que falta la autorización de la responsable del sistema. ¿Cómo procedemos?',
     fact: 'Andrea puede consultar y exportar datos. Todavía no se ha revisado su actividad.',
     question: '¿Qué haces con el acceso activo?',
-    hint: 'El permiso ya está en uso. ¿Cómo limitarías la exposición y cómo averiguarías qué ocurrió desde el alta?',
+    hint: 'El permiso está activo. Aún se desconoce si Andrea lo usó. ¿Cómo limitarías la exposición y cómo averiguarías qué ocurrió desde el alta?',
     concept: [
       'Trazabilidad',
       'Los registros permiten reconstruir quién hizo qué y cuándo. Tener permiso para exportar datos no demuestra que se hayan exportado.',
@@ -252,7 +250,7 @@ export const steps: Record<AccessScene, Step> = {
         next: {
           title: 'Desviación detectada y escalada',
           considered:
-            'Iniciaste la revisión con la responsable y Operaciones. Durante un intervalo Andrea tuvo permisos amplios sin evaluación completa.',
+            'Iniciaste la revisión con la responsable y Operaciones. El perfil completo sigue activo sin autorización hasta que Soporte confirme el ajuste o retiro.',
           review:
             'Comprueba el ajuste efectivo del perfil y revisa las acciones desde el alta. Documenta los hallazgos sin presuponer una exportación.',
           lesson:
@@ -289,7 +287,14 @@ export const steps: Record<AccessScene, Step> = {
   },
 }
 
-export const allSteps: Record<Scene, Step> = { ...steps, ...emailSteps, ...controlSteps }
+export const caseSteps = { acceso: steps, correo: emailSteps, control: controlSteps }
+export type CaseId = keyof typeof caseSteps
+const roots: { [Id in CaseId]: keyof (typeof caseSteps)[Id] } = {
+  acceso: 'solicitud',
+  correo: 'mensaje',
+  control: 'cierre',
+}
+export const allSteps: Record<Scene, Step> = Object.assign({}, ...Object.values(caseSteps))
 
 export interface Entry {
   scene: Scene

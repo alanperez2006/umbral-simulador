@@ -1,7 +1,46 @@
 import assert from 'node:assert/strict'
 import { resolveRoute } from '../src/case.ts'
 
-export function checkRoutes(caseId, steps, expected) {
+// Índices de las opciones elegidas, en orden. Mantener esta referencia separada del motor.
+export const expected = {
+  acceso: {
+    '00': 'Desviación detectada y escalada',
+    '01': 'Riesgo mantenido',
+    '02': 'Acceso retirado sin coordinación',
+    100: 'Acceso limitado con seguimiento',
+    101: 'Acceso limitado sin cierre definido',
+    102: 'Vigencia desproporcionada',
+    110: 'Excepción pendiente de autorización',
+    111: 'Acceso amplio sin autorización suficiente',
+    112: 'Alternativa limitada retomada',
+    12: 'Necesidad operativa sin resolver',
+    2: 'Solicitud detenida sin evaluar alternativas',
+  },
+  correo: {
+    '00': 'Interacción detenida y reportada',
+    '010': 'Credenciales expuestas y respuesta activada',
+    '011': 'Acción individual sin investigación',
+    '012': 'Respuesta retrasada',
+    '02': 'Interacción detenida sin reporte',
+    10: 'Solicitud verificada y reportada',
+    11: 'Alerta coordinada',
+    12: 'Contacto con el remitente sospechoso',
+    2: 'Mensaje eliminado sin reporte',
+  },
+  control: {
+    '00': 'Informe corregido y revisión pendiente',
+    '01': 'Solicitud de alterar la fecha',
+    '02': 'Omisión sin comunicar',
+    100: 'Revisión tardía con seguimiento abierto',
+    101: 'Alertas cerradas antes de tiempo',
+    102: 'Pérdidas atribuidas a tres alertas sin validar',
+    11: 'Una semana sin revisar',
+    12: 'Servicio recuperado, control pendiente',
+    2: 'Pérdida registrada sin sustento',
+  },
+}
+
+export function checkRoutes(caseId, steps) {
   const seen = new Set()
   const endings = {}
   function visit(path, history) {
@@ -17,17 +56,29 @@ export function checkRoutes(caseId, steps, expected) {
       return
     }
     assert.ok(path.length < 3)
+    assert.ok(Object.hasOwn(steps, current), 'Escena fuera del expediente: ' + current)
     seen.add(current)
     const step = steps[current]
-    assert.ok(step.hint && step.concept[0] && step.concept[1] && step.question && step.message)
+    for (const text of [
+      step.phase,
+      step.source,
+      step.message,
+      step.fact,
+      step.question,
+      step.hint,
+      ...step.concept,
+    ])
+      assert.ok(text?.trim(), current)
+    assert.equal(step.concept.length, 2)
+    assert.equal(new Set(step.choices.map((c) => c.action)).size, step.choices.length)
     assert.equal(step.choices.length, 3)
     step.choices.forEach((choice, index) => {
-      assert.ok(choice.recap && choice.action && choice.detail)
+      assert.ok(choice.recap.trim() && choice.action.trim() && choice.detail.trim())
       visit([...path, index], [...history, choice.recap])
     })
   }
   visit([], [])
   assert.deepEqual(seen, new Set(Object.keys(steps)))
-  assert.deepEqual(endings, expected)
-  assert.equal(new Set(Object.values(endings)).size, 9)
+  assert.deepEqual(endings, expected[caseId])
+  assert.equal(new Set(Object.values(endings)).size, Object.keys(endings).length)
 }

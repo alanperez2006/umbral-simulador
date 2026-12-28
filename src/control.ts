@@ -79,7 +79,7 @@ export const controlSteps: Record<ControlScene, Step> = {
         next: {
           title: 'Solicitud de alterar la fecha',
           considered:
-            'Intentaste recuperar la revisión, pero pediste ocultar la demora. El informe deja de reflejar cuánto tiempo estuvieron los pagos sin verificar.',
+            'Intentaste recuperar la revisión, pero pediste ocultar la demora. Si se modifica la hora, el registro ocultará cuánto tiempo estuvieron los pagos sin verificar.',
           review:
             'Solicita el registro de la hora real, comunica la discrepancia a la jefatura y conserva la evidencia de la incidencia y de la corrección.',
           lesson:
@@ -144,7 +144,7 @@ export const controlSteps: Record<ControlScene, Step> = {
         next: {
           title: 'Servicio recuperado, control pendiente',
           considered:
-            'El equipo puede generar el reporte otra vez. Todavía nadie ha revisado si hubo pagos duplicados durante el periodo.',
+            'El sistema vuelve a estar disponible. Operaciones aún debe comprobar si hubo pagos duplicados durante el periodo.',
           review:
             'Corrige el estado del control y solicita la revisión del lote. Registra la incidencia, la fecha efectiva y la evidencia del resultado.',
           lesson:
@@ -169,7 +169,7 @@ export const controlSteps: Record<ControlScene, Step> = {
       {
         action: 'Programar la validación',
         detail:
-          'Registrar la revisión tardía y acordar con Tesorería validar las tres alertas hoy a las seis.',
+          'Registrar la revisión tardía y acordar con Tesorería validar las tres alertas hoy antes de las seis.',
         recap:
           'Registraste la hora real y dejaste a Tesorería las tres alertas pendientes con plazo hasta las seis.',
         next: {

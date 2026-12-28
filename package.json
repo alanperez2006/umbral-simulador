@@ -8,7 +8,11 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "node --test tests/*.test.mjs",
-    "offline": "vite build --mode offline --outDir dist-offline"
+    "offline": "vite build --mode offline --outDir dist-offline",
+    "prebuild": "npm test",
+    "preoffline": "npm test",
+    "test:browser": "node tests/browser.mjs",
+    "verify": "npm run build && npm run offline && npm run test:browser"
   },
   "engines": {
     "node": ">=22.18.0"
@@ -23,6 +27,7 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.1.0",
+    "playwright": "^1.66.1",
     "typescript": "~5.9.3",
     "vite": "^7.3.0",
     "vite-plugin-singlefile": "^2.3.4"

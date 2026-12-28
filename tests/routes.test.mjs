@@ -1,32 +1,22 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { resolveRoute, steps } from '../src/case.ts'
+import { caseSteps, resolveRoute, steps } from '../src/case.ts'
 
-test('Todas las alternativas llegan a un cierre único en hasta tres decisiones', () => {
-  const seen = new Set()
-  const outcomes = new Set()
-  const visit = (path) => {
-    const { current, entries } = resolveRoute(path)
-    assert.equal(entries.length, path.length)
-    if (typeof current !== 'string') {
-      for (const k of ['title', 'considered', 'review', 'lesson']) assert.ok(current[k]?.trim())
-      assert.ok(!outcomes.has(current.title))
-      outcomes.add(current.title)
-      return
-    }
-    seen.add(current)
-    assert.ok(path.length < 3)
-    const step = steps[current]
-    assert.ok(step.hint && step.concept[1])
-    assert.ok(step.choices.length > 1)
-    step.choices.forEach((choice, index) => {
-      assert.ok(choice.recap)
-      visit([...path, index])
-    })
-  }
-  visit([])
-  assert.deepEqual(seen, new Set(Object.keys(steps)))
-  assert.equal(outcomes.size, 11)
+import { checkRoutes, expected } from './check-routes.mjs'
+
+test('Cada expediente tiene una lista independiente de desenlaces esperados', () => {
+  assert.deepEqual(Object.keys(caseSteps).sort(), Object.keys(expected).sort())
+  const names = Object.values(caseSteps).flatMap((steps) => Object.keys(steps))
+  assert.equal(new Set(names).size, names.length, 'Dos expedientes comparten un identificador de escena')
+})
+
+for (const [id, steps] of Object.entries(caseSteps)) {
+  test(id + ' · todas las decisiones llevan al desenlace previsto', () => checkRoutes(id, steps))
+}
+
+test('Un permiso activo no demuestra que se haya utilizado', () => {
+  assert.match(steps.seguimiento.hint, /se desconoce si Andrea lo usó/)
+  assert.match(resolveRoute([0, 0]).current.review, /sin presuponer una exportación/)
 })
 
 test('Un alta inmediata lleva a seguimiento y conserva el desvío al escalar', () => {
@@ -35,7 +25,7 @@ test('Un alta inmediata lleva a seguimiento y conserva el desvío al escalar', (
 })
 
 test('La excepción pendiente y el perfil autorizado tienen cierres distintos', () => {
-  assert.equal(resolveRoute([1, 1, 0]).current.title, 'Excepción evaluada')
+  assert.equal(resolveRoute([1, 1, 0]).current.title, 'Excepción pendiente de autorización')
   assert.equal(resolveRoute([1, 0, 0]).current.title, 'Acceso limitado con seguimiento')
 })
 

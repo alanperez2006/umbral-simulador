@@ -1,22 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { resolveRoute } from '../src/case.ts'
-import { emailSteps } from '../src/email.ts'
-import { checkRoutes } from './check-routes.mjs'
-
-test('Correo: cada acción lleva al análisis previsto', () => {
-  checkRoutes('correo', emailSteps, {
-    '00': 'Interacción detenida y reportada',
-    '010': 'Credenciales expuestas y respuesta activada',
-    '011': 'Acción individual sin investigación',
-    '012': 'Respuesta retrasada',
-    '02': 'Interacción detenida sin reporte',
-    10: 'Solicitud verificada y reportada',
-    11: 'Alerta coordinada',
-    12: 'Contacto con el remitente sospechoso',
-    2: 'Mensaje eliminado sin reporte',
-  })
-})
 
 test('Correo: las rutas de consulta y exposición mantienen historias diferentes', () => {
   assert.deepEqual(

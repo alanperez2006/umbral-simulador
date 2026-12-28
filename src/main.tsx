@@ -138,13 +138,13 @@ const cases = [
   },
   {
     name: 'El control que no llegó al cierre',
-    subtitle: 'Revisión semanal de pagos duplicados',
+    subtitle: 'Revisión semanal de pagos',
     image: 'control',
     category: 'Riesgo operacional',
     level: 'Alta',
     time: 12,
-    text: 'Falta la constancia de la revisión semanal de pagos. ¿Qué informas a la jefatura antes del cierre?',
-    tags: 'Control omitido · Evidencia · Impacto',
+    text: 'Falta la constancia de la revisión semanal de pagos. ¿Qué incluyes en el informe de cierre?',
+    tags: 'Pagos · Evidencia · Impacto',
   },
 ] as const
 function caseInfo(id: CaseId) {
@@ -234,7 +234,7 @@ function Catalog({
           {groups[filter].map((c) => (
             <article className="sheet file" key={c.name} data-photo={c.image}>
               <div className="rowline eyebrow">
-                <span className="ruled">Caso 0{cases.indexOf(c) + 1}</span>
+                <span className="ruled">Caso {caseInfo(c.image).number}</span>
                 <span className="label">{c.category}</span>
               </div>
               <div className="summary">
@@ -614,7 +614,14 @@ function Dossier({
               <li>
                 <KeyRound />
                 <span>
-                  <b>Autorización</b> {scene === 'limitado' ? 'Solo consulta aprobada' : 'Pendiente'}
+                  <b>Autorización</b>{' '}
+                  {scene === 'limitado'
+                    ? 'Solo consulta aprobada'
+                    : scene === 'seguimiento'
+                      ? 'Perfil activo sin autorización'
+                      : scene === 'amplio'
+                        ? 'Excepción pendiente'
+                        : 'Pendiente'}
                 </span>
               </li>
             </ul>
