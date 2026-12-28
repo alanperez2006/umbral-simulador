@@ -27,10 +27,10 @@ export const title = 'Un acceso para ayer'
 export const steps: Record<Scene, Step> = {
   solicitud: {
     phase: 'Solicitud',
-    source: 'Jefatura de Operaciones',
+    source: 'Solicitud de acceso',
     message:
-      'Necesitamos que Andrea tenga acceso al sistema de clientes durante tres días. ¿Pueden habilitarle hoy el perfil «Operaciones completo»? Mañana debemos responder a un cliente.',
-    fact: 'El perfil permite consultar y exportar datos. Falta el visto bueno del responsable del sistema.',
+      'Evalúas accesos en Nexo Servicios. Operaciones solicita habilitar hoy a Andrea por tres días para responder mañana a un cliente. Falta la autorización del responsable del sistema.',
+    fact: 'consulta y exportación de datos de clientes.',
     question: '¿Cómo tramitas el pedido?',
     hint: 'La jefatura explica la urgencia. ¿Qué tarea concreta debe hacer Andrea y quién tiene autoridad para aprobar ese acceso?',
     concept: [

@@ -5,7 +5,8 @@ import {
   BookOpen,
   ChartNoAxesColumnIncreasing as Level,
   Check,
-  CircleHelp,
+  Square,
+  SquareX,
   Clock3,
   FileText,
   Folder,
@@ -19,9 +20,8 @@ import {
   Target,
   UserRound,
   X,
-  History,
+  CircleUserRound,
   CheckSquare,
-  CircleX,
   UsersRound,
 } from 'lucide-react'
 import { type Mode, type Entry, type Scene, type Outcome, resolveRoute, steps, title } from './case.ts'
@@ -31,11 +31,14 @@ import '@fontsource/source-serif-4/latin-700.css'
 import '@fontsource/source-serif-4/latin-600-italic.css'
 import './style.css'
 
-const photosByPath = import.meta.glob<string>('./archivo/{acceso,alcance,condiciones,control,correo,credencial,solicitud}.webp', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-})
+const photosByPath = import.meta.glob<string>(
+  './archivo/{acceso,alcance,condiciones,control,correo,credencial,solicitud}.webp',
+  {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  },
+)
 const photo = (name: string) => photosByPath['./archivo/' + name + '.webp']
 
 type Game = { mode: Mode; path: number[] }
@@ -61,6 +64,34 @@ function restore(): Session {
     /* Session storage can be unavailable or stale. */
   }
   return { mode: 'Aprendizaje', open: false }
+}
+
+function phasesFor(scene: Scene) {
+  return scene === 'seguimiento' ? ['Solicitud', 'Seguimiento'] : ['Solicitud', 'Alcance', 'Condiciones']
+}
+
+function SessionProgress({ game, open }: { game?: Game; open: () => void }) {
+  const current = resolveRoute(game?.path ?? []).current
+  const percent =
+    typeof current === 'string'
+      ? Math.round((100 * (game?.path.length ?? 0)) / phasesFor(current).length)
+      : 100
+  return (
+    <button
+      className="session"
+      onClick={open}
+      aria-label={`Progreso del caso, ${percent} %. Abrir resumen de sesión`}
+    >
+      <span className="meter">
+        <span>Progreso del caso</span>
+        <span className="track">
+          <span style={{ width: percent + '%' }} />
+        </span>
+        <span>{percent} %</span>
+      </span>
+      <CircleUserRound aria-hidden="true" />
+    </button>
+  )
 }
 
 const cases = [
@@ -138,8 +169,9 @@ function Catalog({
             </button>
           ))}
           <p aria-live="polite">
+            <strong>Elige un modo</strong>
             {session.mode === 'Aprendizaje'
-              ? 'Resuelve el caso con pistas y conceptos clave.'
+              ? 'Consulta pistas y conceptos clave mientras decides.'
               : 'Decide sin ayudas y revisa tu análisis al final.'}
           </p>
         </div>
@@ -169,13 +201,15 @@ function Catalog({
         </div>
         <div className="stack files" aria-live="polite">
           {groups[filter].map((c) => (
-            <article className="sheet file" key={c.name}>
+            <article className="sheet file" key={c.name} data-photo={c.image}>
               <div className="rowline eyebrow">
-                <span>Caso 0{cases.indexOf(c) + 1}</span>
+                <span className="ruled">Caso 0{cases.indexOf(c) + 1}</span>
                 <span className="label">{c.category}</span>
               </div>
               <div className="summary">
-                <img className="photo" src={photo(c.image)} alt="" />
+                <span className="print">
+                  <img className="photo" src={photo(c.image)} alt="" />
+                </span>
                 <h3>{c.name}</h3>
                 <p>{c.text}</p>
                 <span className="stamp">{c.tags}</span>
@@ -183,11 +217,17 @@ function Catalog({
               <div className="info">
                 <span>
                   <Level />
-                  {c.level}
+                  <span>
+                    <small>Dificultad: </small>
+                    {c.level}
+                  </span>
                 </span>
                 <span>
                   <Clock3 />
-                  {c.time} min
+                  <span>
+                    <small>Duración: ~ </small>
+                    {c.time} min
+                  </span>
                 </span>
                 {c === cases[0] ? (
                   <button className="wine" onClick={continuing ? resume : start}>
@@ -229,25 +269,32 @@ function CaseHeader({ mode, home, result }: { mode: Mode; home: () => void; resu
     <section className={'hero ' + (result ? 'cierre' : 'caso')}>
       <div className="crumb">
         <button onClick={home}>
-          <Folder />
+          {!result && <Folder />}
           Archivo
         </button>{' '}
-        / <b>Caso 01</b> {result && ' / Resultado'}
+        /{' '}
+        {result ? (
+          <>
+            Caso 01 / <b>Resultado</b>
+          </>
+        ) : (
+          <b>Caso 01</b>
+        )}
       </div>
       <h1>{result ? 'Análisis de tus decisiones' : title}</h1>
       {result ? (
         <div className="headingResult">
           <div>
-            <h3>{result.title}</h3>
+            <h3>Caso 01: {title}</h3>
             <p>
-              {title} · {mode}
+              {result.title} · {mode}
             </p>
           </div>
           <span className="stamp">Caso completado</span>
         </div>
       ) : (
         <>
-          <p className="intro">Evalúas solicitudes de acceso en Nexo Servicios.</p>
+          <p className="intro">Solicitud de acceso temporal</p>
           <div className="meta">
             <span className="badge">
               {mode === 'Aprendizaje' ? <GraduationCap /> : <Target />}
@@ -255,15 +302,21 @@ function CaseHeader({ mode, home, result }: { mode: Mode; home: () => void; resu
             </span>
             <span>
               <Level />
-              Media
+              <span>
+                <small>Dificultad: </small>Media
+              </span>
             </span>
             <span>
               <Clock3 />
-              10 min
+              <span>
+                <small>Duración: ~ </small>10 min
+              </span>
             </span>
             <span>
               <Folder />
-              Ciberseguridad
+              <span>
+                <small>Tema: </small>Ciberseguridad
+              </span>
             </span>
           </div>
         </>
@@ -276,18 +329,24 @@ function Help({ scene }: { scene: Scene }) {
   const step = steps[scene]
   return (
     <div className="help">
-      <h2 className="eyebrow">Aprendizaje opcional</h2>
+      <h2 className="eyebrow">Aprendizaje (opcional)</h2>
       <details>
         <summary>
           <Lightbulb />
-          Ver pista <ArrowRight />
+          <span>
+            Ver pista<small>Una orientación para analizar el caso.</small>
+          </span>{' '}
+          <ArrowRight />
         </summary>
         <p>{step.hint}</p>
       </details>
       <details>
         <summary>
           <BookOpen />
-          Conceptos clave <ArrowRight />
+          <span>
+            Conceptos clave<small>Revisa los conceptos relacionados.</small>
+          </span>{' '}
+          <ArrowRight />
         </summary>
         <p>
           <b>{step.concept[0]}</b>
@@ -300,8 +359,7 @@ function Help({ scene }: { scene: Scene }) {
 
 function Dossier({ scene, mode, choose }: { scene: Scene; mode: Mode; choose: (i: number) => void }) {
   const step = steps[scene]
-  const phases =
-    scene === 'seguimiento' ? ['Solicitud', 'Seguimiento'] : ['Solicitud', 'Alcance', 'Condiciones']
+  const phases = phasesFor(scene)
   const photos = {
     solicitud: 'credencial',
     alcance: 'solicitud',
@@ -331,7 +389,15 @@ function Dossier({ scene, mode, choose }: { scene: Scene; mode: Mode; choose: (i
               <p className="intro">{step.message}</p>
               <p className="fact">
                 <UsersRound />
-                {step.fact}
+                {scene === 'solicitud' ? (
+                  <span>
+                    <b>Perfil solicitado:</b> Operaciones completo
+                    <br />
+                    <b>Alcance:</b> {step.fact}
+                  </span>
+                ) : (
+                  step.fact
+                )}
               </p>
             </div>
           </div>
@@ -343,13 +409,14 @@ function Dossier({ scene, mode, choose }: { scene: Scene; mode: Mode; choose: (i
           <div className="options">
             {step.choices.map((choice, i) => {
               const Icon =
-                scene === 'solicitud'
-                  ? [CheckSquare, CircleHelp, CircleX][i]
-                  : [FileText, Clock3, Layers][i]
+                scene === 'solicitud' ? [CheckSquare, Square, SquareX][i] : [FileText, Clock3, Layers][i]
               return (
                 <button key={choice.action} className="option" onClick={() => choose(i)}>
                   <span className="action">
-                    <Icon />
+                    <span className="icon">
+                      <Icon />
+                      {scene === 'solicitud' && i === 1 && <b aria-hidden="true">?</b>}
+                    </span>
                     {choice.action}
                   </span>
                   <span className="detail">{choice.detail}</span>
@@ -364,7 +431,7 @@ function Dossier({ scene, mode, choose }: { scene: Scene; mode: Mode; choose: (i
       </section>
       <aside className="stack">
         <div className="sheet">
-          <h2 className="eyebrow">Ficha del caso</h2>
+          <h2 className="eyebrow">Dossier del caso</h2>
           <ul className="facts">
             <li>
               <UserRound />
@@ -393,7 +460,7 @@ function Dossier({ scene, mode, choose }: { scene: Scene; mode: Mode; choose: (i
             <li>
               <KeyRound />
               <span>
-                <b>Perfil solicitado</b> Operaciones completo
+                <b>Autorización</b> {scene === 'limitado' ? 'Solo consulta aprobada' : 'Pendiente'}
               </span>
             </li>
           </ul>
@@ -419,15 +486,16 @@ function Results({
     <div className="results">
       <section className="stack">
         <div className="sheet">
-          <h2>Tu recorrido</h2>
+          <div className="recap-title">
+            <h2>Tu recorrido</h2>
+            <span className="eyebrow">Las decisiones que tomaste, en orden</span>
+          </div>
           {entries.map(({ step, choice }, i) => (
             <div className="entry" key={choice.action}>
               <img src={photo(['solicitud', 'alcance', 'condiciones'][i])} className="photo" alt="" />
               <div>
-                <h3>
-                  <span>0{i + 1}</span>
-                  {step.phase}
-                </h3>
+                <span>0{i + 1}</span>
+                <h3>{step.phase}</h3>
                 <p>{choice.recap}</p>
               </div>
             </div>
@@ -525,12 +593,12 @@ function App() {
             Casos
           </button>
           <button onClick={() => setPanel('guide')}>Cómo funciona</button>
-          <button onClick={() => setPanel('progress')}>
-            <History />
-            Mi progreso
-          </button>
+          <button onClick={() => setPanel('progress')}>Mi progreso</button>
         </nav>
-        <span className="edition eyebrow">Vol. 01</span>
+        <SessionProgress
+          game={game ?? session.active ?? session.last}
+          open={() => setPanel('progress')}
+        />
       </header>
       <main tabIndex={-1}>
         {!game ? (
@@ -609,7 +677,10 @@ function App() {
             </>
           ) : (
             <>
-              <p>Esta pestaña conserva tu partida y tu último resultado durante la sesión.</p>
+              <p>
+                Esta pestaña conserva tu partida y tu último resultado durante la sesión. La barra indica
+                cuántas decisiones llevas de las previstas en tu recorrido.
+              </p>
               {session.active && (
                 <button className="wine" onClick={resume}>
                   Continuar en {session.active.mode}
