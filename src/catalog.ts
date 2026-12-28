@@ -1,0 +1,47 @@
+import { title, type CaseId } from './case.ts'
+const photosByPath = import.meta.glob<string>(
+  './archivo/{acceso,alcance,condiciones,control,correo,credencial,solicitud}.webp',
+  {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  },
+)
+export const photo = (name: string) => photosByPath['./archivo/' + name + '.webp']
+
+export const cases = [
+  {
+    name: title,
+    subtitle: 'Solicitud de acceso temporal',
+    image: 'acceso',
+    category: 'Ciberseguridad',
+    level: 'Media',
+    time: 10,
+    text: 'Operaciones solicita un acceso urgente. El perfil incluye permisos adicionales. ¿Cómo tramitas el pedido?',
+    tags: 'Accesos · Privilegios · Vigencia',
+  },
+  {
+    name: 'Una actualización pendiente',
+    subtitle: 'Solicitud de actualización de credenciales',
+    image: 'correo',
+    category: 'Ciberseguridad',
+    level: 'Baja',
+    time: 8,
+    text: 'Recibes un correo que aparenta ser de un proveedor y solicita actualizar credenciales. ¿Qué haces con el mensaje?',
+    tags: 'Phishing · Ingeniería social · Fraude',
+  },
+  {
+    name: 'El control que no llegó al cierre',
+    subtitle: 'Revisión semanal de pagos',
+    image: 'control',
+    category: 'Riesgo operacional',
+    level: 'Alta',
+    time: 12,
+    text: 'Falta la constancia de la revisión semanal de pagos. ¿Qué incluyes en el informe de cierre?',
+    tags: 'Pagos · Evidencia · Impacto',
+  },
+] as const
+export function caseInfo(id: CaseId) {
+  const index = cases.findIndex((c) => c.image === id)
+  return { ...cases[index], number: String(index + 1).padStart(2, '0') }
+}

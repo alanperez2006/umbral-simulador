@@ -1,0 +1,1121 @@
+.progress-page {
+  --kraft: linear-gradient(112deg, #ad652752, #dfad6c61, #a35e204d), var(--grain);
+  --shadow: 0 3px 4px #4d280947, 0 7px 10px #45200a1a;
+  --fine: 1px solid #936d48a1;
+  padding: 0 2.85% 1.1rem;
+}
+.progress-top,
+.progress-columns {
+  display: grid;
+  grid-template-columns: 49% 51%;
+  align-items: start;
+}
+.progress-cover {
+  position: relative;
+  isolation: isolate;
+  padding: 1.2rem 30% 1.6rem 0.2rem;
+}
+.archive-art {
+  position: absolute;
+  z-index: -1;
+  width: 49%;
+  right: -0.6%;
+  top: 0;
+  aspect-ratio: 352/273;
+  background: url('./archivo/progreso.webp') 0 0 / 100% 100% no-repeat;
+  clip-path: polygon(
+    0 26%,
+    15% 23%,
+    18% 8%,
+    36% 9%,
+    36% 1%,
+    100% 0,
+    100% 99%,
+    57% 99%,
+    55% 92%,
+    19% 91%,
+    19% 83%,
+    0 87%,
+    0 74%,
+    35% 66%,
+    31% 42%,
+    28% 27%
+  );
+  mask-image: linear-gradient(to right, transparent 0, #000 20%, #000 98%, transparent);
+}
+.progress-cover h1 {
+  font-size: min(3.11vw, 59px);
+  margin: 0.55em 0 0.43em;
+  letter-spacing: -0.059em;
+}
+.progress-page .intro {
+  font-size: 1.04rem;
+  line-height: 1.2;
+  padding-left: 0.8em;
+  text-wrap: pretty;
+}
+.progress-summary {
+  padding: 2.25rem 0 0 1.1rem;
+}
+.folder-shell {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  background: var(--kraft);
+  border: 1px solid #b88a57;
+  border-radius: 1rem;
+  padding: 0.42rem;
+  box-shadow:
+    inset 0 0 8px #96521752,
+    var(--shadow);
+}
+.folder-shell:before,
+.folder-shell:after,
+.case-drawers:before,
+.lesson-pages .learning-sheet:before,
+.history-papers:before,
+.history-papers:after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 0.6rem;
+  inset: -0.2em 0.42em 0.2em -0.1em;
+  background: var(--kraft);
+  border: 1px solid #b8906d;
+  transform: rotate(-0.85deg);
+  box-shadow: 1px 2px 3px #4c220534;
+}
+.folder-shell:after {
+  inset: -1.72rem 4% auto 4%;
+  height: 2.45rem;
+  border-radius: 0;
+  transform: none;
+  clip-path: polygon(
+    0 100%,
+    4% 90%,
+    6% 28%,
+    7% 13%,
+    8% 10%,
+    28% 10%,
+    29% 12%,
+    30.5% 33%,
+    32% 9%,
+    33% 6%,
+    54% 4%,
+    55% 10%,
+    56% 32%,
+    63% 33%,
+    65% 87%,
+    98% 67%,
+    100% 100%
+  );
+}
+.score-sheet,
+.drawer-sheet,
+.learning-sheet,
+.record,
+.paper-note {
+  background: var(--paper);
+  border: var(--fine);
+  box-shadow:
+    inset 0 0 13px #dfbb8b49,
+    0 2px 3px #46250855;
+  border-radius: 0.65rem;
+}
+.score-sheet {
+  display: grid;
+  grid-template-columns: 1fr 0.98fr 0.9fr 1.72fr;
+  align-items: center;
+  min-height: 9rem;
+  padding: 0.7rem 0.45rem;
+}
+.score-sheet > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  align-items: center;
+  height: 92%;
+  line-height: 1.14;
+  font-weight: 600;
+  font-size: 1.23rem;
+  letter-spacing: -0.036em;
+  border-right: var(--fine);
+}
+.score-sheet > div svg {
+  font-size: 1.92rem;
+  margin-bottom: 0.25rem;
+  color: var(--wine);
+  stroke-width: 1.45;
+}
+.score-sheet strong {
+  font-size: 1.72rem;
+  color: var(--wine);
+  letter-spacing: -0.045em;
+}
+.score-sheet .wine {
+  justify-self: center;
+  white-space: nowrap;
+  padding: 0.8em 1.1em;
+  font-size: 1.1rem;
+}
+.ring {
+  display: grid;
+  place-items: center;
+  width: min(7.45vw, 143px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(var(--wine) var(--percent), #956f502f 0), var(--grain);
+}
+.ring strong {
+  width: 72%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+  border-radius: inherit;
+  font-size: 1.58rem;
+}
+.backups {
+  display: flex;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin: 0.9rem 0 0.48rem;
+}
+.backups .outline,
+.progress-page .record .outline,
+.progress-page .more,
+.paper-note .outline {
+  font-weight: 600;
+  padding: 0.41em 0.92em;
+  font-size: 0.98rem;
+  letter-spacing: -0.03em;
+}
+.backups p[role='status'] {
+  font-size: 0.83rem;
+  color: var(--wine);
+}
+.backups p:empty {
+  display: none;
+}
+.progress-columns {
+  grid-template-rows: auto 1fr;
+}
+.progress-columns h2 {
+  font-size: min(2.5vw, 48px);
+  letter-spacing: -0.05em;
+}
+.progress-columns h2:after {
+  background: #7e6044;
+  min-width: 1rem;
+}
+.personal-cases,
+.learnings {
+  padding-right: 1.35rem;
+}
+.case-drawers {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin: 2.3rem -0.36rem 1.75rem -0.15rem;
+  isolation: isolate;
+}
+.case-drawers:before,
+.lesson-pages .learning-sheet:before,
+.history-papers:after {
+  background: var(--leather);
+  border-color: #69061b;
+  border-radius: 2px;
+  inset: 0.4rem 2% 1.4rem -0.65rem;
+  transform: rotate(2.25deg);
+}
+.drawer {
+  text-align: left;
+  padding: 0.35rem 0.24rem 0.43rem;
+  display: flex;
+  align-items: stretch;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+.drawer:after {
+  inset: -1.4rem 2% auto 2%;
+  height: 1.7rem;
+  clip-path: polygon(0 100%, 9% 19%, 12% 10%, 75% 10%, 78% 17%, 86% 80%, 100% 91%, 100% 100%);
+}
+.drawer:before {
+  transform: rotate(0.65deg);
+  inset: -0.48rem 0.18rem 0.32rem 2%;
+}
+.drawer:is(:hover, :focus-visible),
+.record:has(button:hover) {
+  transform: translateY(-3px);
+  box-shadow: 0 5px 10px #5e350e55;
+}
+.tab-no {
+  position: absolute;
+  z-index: 1;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--wine);
+  left: 15%;
+  top: -1.05rem;
+  background: var(--paper);
+  padding: 0.04em 0.85em;
+  border: 1px solid #be9c78;
+  border-radius: 0.22rem;
+}
+.drawer-sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  position: relative;
+  width: 100%;
+  padding: 1.15rem 0.53rem 0.45rem;
+  gap: 0.36rem;
+}
+.drawer-sheet > b {
+  color: var(--wine);
+  font-size: 1.05rem;
+  letter-spacing: -0.045em;
+}
+.drawer-sheet > strong {
+  font-size: clamp(16px, 1.34vw, 25px);
+  max-width: 61%;
+  letter-spacing: -0.046em;
+  line-height: 1.03;
+  min-height: 3.14em;
+  margin-bottom: 0.18rem;
+  overflow-wrap: break-word;
+}
+.drawer-sheet small {
+  font-size: 0.76rem;
+  display: flex;
+  align-items: center;
+  gap: 0.23rem;
+  justify-content: center;
+  align-self: stretch;
+  letter-spacing: -0.035em;
+}
+.drawer-sheet .stamp,
+.learning-sheet .stamp {
+  align-self: center;
+  font-family: inherit;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  font-size: 0.87rem;
+  line-height: 1.05;
+  padding: 0.28em 0.68em;
+  margin: auto 0 0.25rem;
+  transform: rotate(-5deg);
+  border: 2px solid #811a2b;
+}
+.record-photo {
+  position: relative;
+  display: block;
+  filter: drop-shadow(1px 2px 2px #4d291a4a);
+  transform: rotate(-8deg);
+}
+.record-photo img {
+  width: 100%;
+  display: block;
+  clip-path: polygon(10% 5%, 99% 14%, 88% 98%, 0 88%);
+}
+.record-photo.correo img {
+  clip-path: polygon(6% 6%, 98% 12%, 91% 99%, 0 91%);
+}
+.record-photo.acceso img {
+  clip-path: polygon(9% 5%, 77% 8%, 78% 1%, 89% 1%, 88% 8%, 100% 9%, 93% 97%, 0 91%);
+}
+.drawer-sheet .record-photo {
+  width: 42%;
+  position: absolute;
+  right: 0.12rem;
+  top: 0.7rem;
+}
+.record-photo:after,
+.learning-sheet:after {
+  content: '';
+  position: absolute;
+  width: 0.53rem;
+  height: 2.13rem;
+  right: 18%;
+  top: -0.83rem;
+  transform: rotate(25deg);
+  border-radius: 1rem;
+  border: 2px solid #cd964d;
+  border-left-color: #ffdfa0;
+  border-top-color: #fff0c4;
+  border-right-color: #91561a;
+  box-shadow:
+    inset 1px 1px 1px #331701,
+    0 0 0 1px #674017,
+    1px 2px 3px #34190977;
+}
+.record-photo.acceso:after {
+  display: none;
+}
+.history {
+  grid-column: 2;
+  grid-row: 1/3;
+  border-left: 2px solid var(--wine);
+  padding-left: 1.25rem;
+  align-self: stretch;
+  margin: 0.38rem 0;
+}
+.history-title {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.history-title h2 {
+  flex: 1;
+}
+.history-title .outline {
+  padding: 0.34rem 0.73rem;
+  font-size: 0.86rem;
+}
+.history-title [aria-expanded='true'] {
+  color: white;
+  background: var(--leather);
+}
+.history .intro {
+  margin: 0.5rem 0 1.05rem;
+}
+#history-filters:not([hidden]) {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+}
+#history-filters select {
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 0.38em 0.5em;
+  min-width: 0;
+  flex: 1;
+  background: var(--paper);
+  border: var(--fine);
+  border-radius: 0.38rem;
+  color: var(--ink);
+}
+.history-papers {
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  gap: 0.5rem;
+}
+.history-papers:before {
+  inset: -0.25rem 0.2rem -0.56rem 0.2rem;
+  transform: rotate(0.7deg);
+}
+.history-papers:after {
+  inset: auto -0.2rem -0.7rem 49%;
+  height: 6rem;
+  transform: rotate(2deg);
+  z-index: -2;
+}
+.record {
+  position: relative;
+  display: grid;
+  grid-template-columns: 19% 1fr auto;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.78rem 0.7rem 1.24rem 1.45rem;
+  border-radius: 0.38rem;
+  transition: transform 0.18s;
+  min-height: 8.4rem;
+}
+.record:before {
+  content: '';
+  position: absolute;
+  left: 0.29rem;
+  top: 0.62rem;
+  bottom: 0.75rem;
+  width: 0.6rem;
+  background: radial-gradient(
+      ellipse closest-side,
+      #bfa077 45%,
+      #83572a 75%,
+      #fff2da 84%,
+      transparent 98%
+    )
+    center top / 0.52rem 1.6rem repeat-y;
+  mask-image: radial-gradient(circle closest-side, black 83%, transparent 100%);
+  mask-size: 100% 1.6rem;
+}
+.record:after {
+  content: '';
+  position: absolute;
+  inset: auto 1rem 0.82rem 1.5rem;
+  border-bottom: 1px dotted #98643472;
+}
+.record .record-photo {
+  width: 100%;
+  transform: rotate(-11deg);
+}
+.record .record-photo img {
+  max-height: 6.8rem;
+  object-fit: contain;
+}
+.record-copy {
+  min-width: 0;
+}
+.record-copy h3 {
+  font-size: 1.13rem;
+  line-height: 1.13;
+}
+.record-copy h3 span {
+  display: inline-block;
+  background: #ba774439;
+  padding: 0.08em 0.4em;
+  color: var(--wine);
+  border-radius: 0.25rem;
+  margin-right: 0.17rem;
+}
+.record-copy p {
+  font-size: 0.88rem;
+  margin: 0.32rem 0;
+}
+.record-copy > div {
+  font-size: 0.91rem;
+  line-height: 1.15;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: #cb8a4030;
+  border-radius: 0.4rem;
+  padding: 0.47rem 0.62rem;
+  letter-spacing: -0.024em;
+}
+.record-copy svg {
+  color: var(--wine);
+  font-size: 1.32em;
+}
+.record-link {
+  display: grid;
+  justify-items: end;
+  gap: 1rem;
+}
+.record-link > span {
+  font-size: 0.76rem;
+  display: flex;
+  align-items: center;
+  gap: 0.38em;
+}
+.record .outline {
+  color: var(--wine);
+  justify-self: end;
+}
+.record small {
+  position: absolute;
+  bottom: 0.24rem;
+  right: 0.92rem;
+  padding-left: 0.5rem;
+  background: var(--paper);
+  font: 0.63rem monospace;
+  letter-spacing: 0.08em;
+}
+.record:nth-child(2n) {
+  transform: rotate(0.32deg);
+}
+.paper-note {
+  padding: 1.65rem 1.35rem;
+  line-height: 1.35;
+  background:
+    repeating-linear-gradient(transparent 0 calc(1.6rem - 1px), #844c291c 0 1.6rem), var(--paper);
+}
+.paper-note h3 {
+  color: var(--wine);
+  margin-bottom: 0.6rem;
+}
+.paper-note button,
+.more {
+  margin-top: 1.2rem;
+}
+.lesson-pages {
+  margin-top: 1.22rem;
+  border-radius: 0.6rem;
+  padding: 0.52rem 0.48rem 0.58rem 0.78rem;
+}
+.lesson-pages:after {
+  display: none;
+}
+.lesson-pages:before {
+  transform: rotate(-1.3deg);
+  inset: 0 0.85rem 0.1rem 0.6rem;
+  background: var(--paper);
+}
+.learning-sheet {
+  position: relative;
+  border-radius: 0.15rem;
+  padding: 0.45rem 1.1rem 0.6rem 1.65rem;
+}
+.learning-sheet:before {
+  transform: rotate(-3deg) !important;
+  inset: 0.13rem 2rem 0.4rem -1.9rem !important;
+}
+.learning-sheet:after {
+  width: 0.71rem;
+  height: 3.4rem;
+  top: -1rem;
+  left: 1rem;
+  transform: rotate(20deg);
+}
+.learning-sheet .stamp {
+  position: absolute;
+  right: 1rem;
+  top: 1.2rem;
+  margin: 0;
+  outline: 1px solid #812233;
+  outline-offset: -5px;
+  transform: rotate(-10deg);
+  font-size: 0.75rem;
+  padding: 0.6em 0.85em;
+  text-align: center;
+}
+.learning {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 1rem;
+  padding: 0.68rem 0 0.65rem 0.8rem;
+  text-align: left;
+  width: 100%;
+  font-size: 0.94rem;
+  letter-spacing: -0.024em;
+  line-height: 1.18;
+}
+.learning + .learning {
+  border-top: var(--fine);
+}
+.learning:first-of-type {
+  padding-right: 6.55rem;
+}
+.learning:last-of-type {
+  padding-right: 5.25rem;
+}
+.learning:only-of-type {
+  padding-right: 6.55rem;
+  min-height: 9.5rem;
+}
+.learning svg {
+  color: var(--wine);
+  font-size: 1.99rem;
+  align-self: center;
+}
+.learning b {
+  color: var(--wine);
+  background: #bc784339;
+  padding: 0.1em 0.6em;
+  border-radius: 0.22rem;
+}
+.learning strong {
+  display: block;
+  font-size: 1.18rem;
+  color: var(--wine);
+  letter-spacing: -0.047em;
+  margin-bottom: 0.15rem;
+}
+.folio {
+  position: absolute;
+  bottom: 0.36rem;
+  right: 0.34rem;
+  font: 0.55rem/1.7 monospace;
+  transform: rotate(-3deg);
+  border: var(--fine);
+  padding: 0.08rem 0.35rem;
+  background: repeating-linear-gradient(transparent 0 1.55em, #9c6c4770 1.55em 1.7em), var(--kraft);
+}
+.local-note,
+.storage-warning {
+  text-align: center;
+  font-size: 0.86rem;
+  margin: 1.5rem auto 0.35rem;
+  color: #623d29;
+}
+.storage-warning {
+  border-bottom: 1px solid var(--wine);
+  color: var(--wine);
+  padding: 0.6rem;
+  margin: 0;
+}
+@media (max-width: 1320px) {
+  .progress-page {
+    padding-inline: 2.3%;
+  }
+  .drawer-sheet > strong {
+    max-width: 64%;
+    font-size: 1.26vw;
+  }
+  .drawer-sheet .record-photo {
+    width: 38%;
+    top: 1.45rem;
+  }
+  .drawer-sheet small {
+    font-size: 0.71rem;
+  }
+  .score-sheet .wine {
+    font-size: 1rem;
+    padding-inline: 0.75em;
+  }
+  .ring strong {
+    font-size: 1.25rem;
+  }
+  .record {
+    grid-template-columns: 17% 1fr auto;
+    padding-left: 1.1rem;
+  }
+  .record-link > span {
+    font-size: 0.7rem;
+  }
+  .progress-cover h1 {
+    font-size: 3.12vw;
+  }
+  .progress-cover .intro {
+    font-size: 0.97rem;
+  }
+  .learning {
+    gap: 0.62rem;
+    padding-left: 0.1rem;
+  }
+}
+@media (max-width: 1120px) {
+  .progress-top,
+  .progress-columns {
+    grid-template-columns: 1fr;
+  }
+  .progress-cover {
+    padding: 1rem 40% 1rem 0;
+    min-height: 18vw;
+  }
+  .progress-cover h1 {
+    font-size: 4.3vw;
+    margin: 0.32em 0;
+  }
+  .progress-cover .intro {
+    font-size: 1.1rem;
+  }
+  .archive-art {
+    width: 30%;
+    right: 4%;
+    top: -0.45rem;
+  }
+  .progress-summary {
+    padding: 1.65rem 0 0;
+  }
+  .score-sheet {
+    min-height: 7.65rem;
+  }
+  .score-sheet .wine {
+    font-size: 1.2rem;
+    padding-inline: 1.2em;
+  }
+  .ring {
+    width: 6rem;
+  }
+  .ring strong {
+    font-size: 1.45rem;
+  }
+  .progress-columns {
+    gap: 1.7rem;
+    margin-top: 0.8rem;
+  }
+  .progress-columns h2 {
+    font-size: 2rem;
+  }
+  .personal-cases,
+  .learnings {
+    padding-right: 0;
+  }
+  .drawer-sheet > strong {
+    font-size: 1.42rem;
+    max-width: 60%;
+  }
+  .drawer-sheet .record-photo {
+    top: 0.7rem;
+    width: 39%;
+    max-width: 7rem;
+  }
+  .drawer-sheet {
+    padding-inline: 1rem;
+  }
+  .drawer-sheet small {
+    font-size: 0.88rem;
+  }
+  .case-drawers {
+    margin-bottom: 0;
+    gap: 1rem;
+  }
+  .history {
+    grid-column: auto;
+    grid-row: auto;
+    border-left: 0;
+    padding: 0;
+  }
+  .record {
+    grid-template-columns: 15% 1fr auto;
+    padding-inline: 1.6rem 1rem;
+    gap: 1rem;
+  }
+  .learning {
+    font-size: 1rem;
+    gap: 1rem;
+    padding-left: 1rem;
+  }
+  .learning.first {
+    padding-right: 7rem;
+  }
+  .score-sheet > div {
+    font-size: 1.1rem;
+  }
+  .learning-sheet .stamp {
+    top: 1rem;
+  }
+}
+@media (max-width: 760px) {
+  .progress-page {
+    padding-inline: 1rem;
+  }
+  .progress-cover {
+    padding-right: 0;
+  }
+  .progress-cover h1 {
+    width: 64%;
+    font-size: clamp(1.88rem, 6.4vw, 2.48rem);
+    margin: 0.35em 0;
+    min-height: 2.15em;
+  }
+  .archive-art {
+    top: 0.35rem;
+    width: 36%;
+    right: -0.4rem;
+  }
+  .progress-cover .intro {
+    font-size: 1rem;
+  }
+  .progress-summary {
+    padding-top: 1.12rem;
+  }
+  .score-sheet {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem 0;
+  }
+  .score-sheet > div {
+    font-size: 0.95rem;
+  }
+  .score-sheet > div:nth-child(3) {
+    border: 0;
+  }
+  .score-sheet > div svg {
+    font-size: 1.3rem;
+  }
+  .score-sheet > div strong {
+    font-size: 1.33rem;
+  }
+  .ring {
+    width: min(21vw, 5.6rem);
+  }
+  .score-sheet .ring strong {
+    font-size: 1.1rem;
+  }
+  .score-sheet .wine {
+    grid-column: 1/-1;
+    justify-self: stretch;
+    font-size: 1rem;
+    padding: 0.62em;
+  }
+  .backups {
+    justify-content: center;
+    gap: 0.6rem 0.32rem;
+    margin-top: 0.72rem;
+  }
+  .backups .outline {
+    padding: 0.68em 0.3em;
+    font-size: 0.9rem;
+    flex: 1;
+    gap: 0.32em;
+  }
+  .progress-columns h2 {
+    font-size: 1.74rem;
+  }
+  .progress-columns .ruled {
+    gap: 0.6rem;
+  }
+  .case-drawers {
+    grid-template-columns: 1fr;
+    margin: 1.85rem 0 0;
+    gap: 1.65rem;
+  }
+  .drawer {
+    width: 100%;
+    border-radius: 0.7rem;
+  }
+  .drawer:after {
+    right: 43%;
+  }
+  .drawer .tab-no {
+    left: 8%;
+  }
+  .drawer-sheet {
+    padding: 0.7rem 0.55rem 0.65rem 6.4rem;
+    gap: 0.17rem;
+    min-height: 7.85rem;
+  }
+  .drawer-sheet .record-photo {
+    right: auto;
+    left: 0.7rem;
+    top: 0.86rem;
+    width: 5rem;
+  }
+  .drawer-sheet > strong {
+    max-width: 100%;
+    min-height: auto;
+    font-size: 1.25rem;
+  }
+  .drawer-sheet > b {
+    font-size: 0.94rem;
+  }
+  .drawer-sheet .stamp {
+    font-size: 0.69rem;
+    align-self: start;
+    margin: 0.16rem 0 0.2rem;
+    transform: rotate(-2deg);
+  }
+  .drawer-sheet small {
+    justify-content: start;
+    font-size: 0.82rem;
+  }
+  .history-title .outline {
+    font-size: 0.82rem;
+    gap: 0.25rem;
+    padding: 0.4rem 0.54rem;
+  }
+  .history .intro,
+  .learning {
+    font-size: 0.97rem;
+  }
+  .record {
+    grid-template-columns: 20% 1fr;
+    gap: 0.6rem;
+    padding: 0.8rem 0.7rem 1.4rem 1.1rem;
+  }
+  .record-link,
+  .record > .outline {
+    grid-column: 1/-1;
+  }
+  .record-link {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .record-link > span {
+    font-size: 0.8rem;
+  }
+  .progress-page .record .outline {
+    font-size: 0.9rem;
+    padding: 0.62rem;
+    flex-shrink: 0;
+  }
+  .record .record-photo {
+    align-self: start;
+    margin-top: 0.4rem;
+  }
+  .record .record-photo:after {
+    width: 0.37rem;
+    height: 1.48rem;
+  }
+  .record-copy h3 {
+    font-size: 1.16rem;
+  }
+  .record-copy > div {
+    padding: 0.36rem;
+  }
+  .learning-sheet {
+    padding: 0.45rem 0.65rem 1rem;
+  }
+  .learning,
+  .learning:first-of-type,
+  .learning:last-of-type,
+  .learning:only-of-type,
+  .learning.first {
+    padding: 0.8rem 0.08rem;
+    min-height: 0;
+    gap: 0.58rem;
+  }
+  .learning svg {
+    font-size: 1.45rem;
+  }
+  .learning b {
+    padding: 0.1em 0.35em;
+  }
+  .learning strong {
+    font-size: 1.1rem;
+  }
+  .learning-sheet .stamp,
+  .folio {
+    display: none;
+  }
+  .learning-sheet:after {
+    top: -1.3rem;
+    left: 0.3rem;
+    height: 2.15rem;
+    width: 0.46rem;
+  }
+  .local-note {
+    margin-top: 1.22rem;
+  }
+  .progress-columns h2:after {
+    display: none;
+  }
+  #history-filters select {
+    font-size: 0.92rem;
+  }
+}
+@media (max-width: 365px) {
+  .backups .outline {
+    font-size: 0.79rem;
+  }
+  .score-sheet > div {
+    font-size: 0.85rem;
+  }
+  .score-sheet .ring strong {
+    font-size: 0.92rem;
+  }
+  .history-title h2 {
+    font-size: 1.5rem;
+  }
+  .record-link > span {
+    font-size: 0.72rem;
+  }
+  .drawer-sheet {
+    padding-left: 5.3rem;
+  }
+  .drawer-sheet .record-photo {
+    width: 4.1rem;
+  }
+}
+.archive-art {
+  clip-path: polygon(
+    7% 26%,
+    16% 23%,
+    18% 8%,
+    36% 9%,
+    36% 1%,
+    100% 0,
+    100% 99%,
+    57% 99%,
+    55% 92%,
+    19% 91%,
+    19% 83%,
+    4% 88%,
+    4% 82%,
+    32% 72%,
+    28% 26%
+  );
+  mask-image: linear-gradient(to right, transparent 3%, black 27%, black 98%, transparent);
+}
+.record:before {
+  background: radial-gradient(
+      circle at 50% 50%,
+      #b99a6c 0 0.14rem,
+      #8d694a 0.19rem,
+      #fffaea 0.23rem,
+      transparent 0.27rem
+    )
+    center top/.6rem 1.48rem repeat-y;
+  mask: none;
+}
+.history-papers:after {
+  transform: rotate(4deg);
+}
+.drawer:after,
+.score-sheet,
+.drawer-sheet,
+.record,
+.learning-sheet {
+  box-shadow:
+    inset 0 0 13px #b673352b,
+    0 2px 3px #45220c5c;
+}
+.drawer:after,
+.folder-shell:after {
+  background: linear-gradient(#bf844774, #c793584c), var(--grain);
+}
+.learning-sheet .folio {
+  bottom: 0.5rem;
+  right: 0.1rem;
+  font-size: 0.6rem;
+  box-shadow: 1px 2px 2px #5a331e2d;
+}
+.lesson-pages {
+  background: linear-gradient(126deg, #bd7a3040, #b6783440), var(--grain);
+}
+@media (min-width: 1121px) {
+  .progress-cover h1 {
+    font-size: min(2.71vw, 51.5px);
+    margin: 0.85em 0 0.4em;
+    white-space: nowrap;
+  }
+  .progress-cover .intro {
+    max-width: 85%;
+  }
+  .progress-cover {
+    padding-right: 29%;
+  }
+  .progress-cover .archive-art {
+    width: 46%;
+    right: -0.9%;
+  }
+  .drawer-sheet > strong {
+    font-size: min(1.23vw, 23.4px);
+    max-width: 66%;
+  }
+  .drawer-sheet .record-photo {
+    width: 36%;
+    top: 0.95rem;
+    right: 0.16rem;
+  }
+  .drawer-sheet {
+    padding-top: 1.4rem;
+  }
+  .record-copy > div {
+    font-size: 0.95rem;
+  }
+  .score-sheet > div {
+    font-size: min(1.42vw, 27px);
+  }
+}
+@media (min-width: 761px) and (max-width: 1120px) {
+  .drawer-sheet > strong {
+    font-size: min(2.24vw, 23px);
+    max-width: 64%;
+  }
+  .drawer-sheet .record-photo {
+    width: 35%;
+  }
+}
+@media (min-width: 761px) {
+  .learning:first-of-type {
+    padding-right: 6.55rem;
+  }
+  .learning:last-of-type {
+    padding-right: 5.8rem;
+  }
+  .learning:only-of-type {
+    padding-right: 6.55rem;
+  }
+}
+@media (max-width: 760px) {
+  .archive-art {
+    width: min(36%, 10rem);
+  }
+  .case-drawers:before {
+    inset: 1rem 0.5rem 1rem -0.2rem;
+    transform: rotate(1deg);
+  }
+}

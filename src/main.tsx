@@ -33,7 +33,6 @@ import {
   resolveRoute,
   allSteps,
   steps,
-  title,
 } from './case.ts'
 import '@fontsource/source-serif-4/latin-400.css'
 import '@fontsource/source-serif-4/latin-600.css'
@@ -41,45 +40,21 @@ import '@fontsource/source-serif-4/latin-700.css'
 import '@fontsource/source-serif-4/latin-600-italic.css'
 import './style.css'
 
-const photosByPath = import.meta.glob<string>(
-  './archivo/{acceso,alcance,condiciones,control,correo,credencial,solicitud}.webp',
-  {
-    eager: true,
-    query: '?url',
-    import: 'default',
-  },
-)
-const photo = (name: string) => photosByPath['./archivo/' + name + '.webp']
-
-type Game = { mode: Mode; path: number[]; caseId: CaseId }
-type Session = { active?: Game; results: Game[]; viewing?: CaseId; mode: Mode; open: boolean }
-const storageKey = 'umbral.sesion.1'
-const modes: Mode[] = ['Aprendizaje', 'Práctica']
-
-function restore(): Session {
-  try {
-    // Earlier versions kept only the last result and omitted the first case's ID.
-    const s: Session & { last?: Game } = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null')
-    if (s && modes.includes(s.mode) && typeof s.open === 'boolean') {
-      const results = s.results ?? (s.last ? [s.last] : [])
-      const validate = (game: Game, active: boolean) => {
-        game.caseId ??= 'acceso'
-        if (
-          !modes.includes(game.mode) ||
-          !Array.isArray(game.path) ||
-          (typeof resolveRoute(game.path, game.caseId).current === 'string') !== active
-        )
-          throw Error()
-      }
-      if (s.active) validate(s.active, true)
-      results.forEach((game) => validate(game, false))
-      return { active: s.active, results, viewing: s.viewing, open: s.open, mode: s.mode }
-    }
-  } catch {
-    /* Session storage can be unavailable or stale. */
-  }
-  return { mode: 'Aprendizaje', open: false, results: [] }
-}
+import { cases, caseInfo, photo } from './catalog.ts'
+import {
+  countCases,
+  decide,
+  legacyKey,
+  modes,
+  parseBackup,
+  restore,
+  serialize,
+  storageKey,
+  type Session,
+  type Game,
+} from './progress.ts'
+import { ProgressPage } from './ProgressPage.tsx'
+import './progress.css'
 
 function phasesFor(scene: Scene) {
   if (scene === 'rectificacion') return ['Cierre', 'Corrección']
@@ -91,20 +66,18 @@ function phasesFor(scene: Scene) {
   return scene === 'seguimiento' ? ['Solicitud', 'Seguimiento'] : ['Solicitud', 'Alcance', 'Condiciones']
 }
 
-function SessionProgress({ game, open }: { game?: Game; open: () => void }) {
+function SessionProgress({ game, overall, open }: { game?: Game; overall: number; open: () => void }) {
   const current = resolveRoute(game?.path ?? [], game?.caseId).current
-  const percent =
-    typeof current === 'string'
+  const label = game ? 'Progreso del caso' : 'Progreso general'
+  const percent = !game
+    ? overall
+    : typeof current === 'string'
       ? Math.round((100 * (game?.path.length ?? 0)) / phasesFor(current).length)
       : 100
   return (
-    <button
-      className="session"
-      onClick={open}
-      aria-label={`Progreso del caso, ${percent} %. Abrir resumen de sesión`}
-    >
+    <button className="session" onClick={open} aria-label={`${label}, ${percent} %. Abrir Mi progreso`}>
       <span className="meter">
-        <span>Progreso del caso</span>
+        <span>{label}</span>
         <span className="track">
           <span style={{ width: percent + '%' }} />
         </span>
@@ -115,42 +88,6 @@ function SessionProgress({ game, open }: { game?: Game; open: () => void }) {
   )
 }
 
-const cases = [
-  {
-    name: title,
-    subtitle: 'Solicitud de acceso temporal',
-    image: 'acceso',
-    category: 'Ciberseguridad',
-    level: 'Media',
-    time: 10,
-    text: 'Operaciones solicita un acceso urgente. El perfil incluye permisos adicionales. ¿Cómo tramitas el pedido?',
-    tags: 'Accesos · Privilegios · Vigencia',
-  },
-  {
-    name: 'Una actualización pendiente',
-    subtitle: 'Solicitud de actualización de credenciales',
-    image: 'correo',
-    category: 'Ciberseguridad',
-    level: 'Baja',
-    time: 8,
-    text: 'Recibes un correo que aparenta ser de un proveedor y solicita actualizar credenciales. ¿Qué haces con el mensaje?',
-    tags: 'Phishing · Ingeniería social · Fraude',
-  },
-  {
-    name: 'El control que no llegó al cierre',
-    subtitle: 'Revisión semanal de pagos',
-    image: 'control',
-    category: 'Riesgo operacional',
-    level: 'Alta',
-    time: 12,
-    text: 'Falta la constancia de la revisión semanal de pagos. ¿Qué incluyes en el informe de cierre?',
-    tags: 'Pagos · Evidencia · Impacto',
-  },
-] as const
-function caseInfo(id: CaseId) {
-  const index = cases.findIndex((c) => c.image === id)
-  return { ...cases[index], number: String(index + 1).padStart(2, '0') }
-}
 const normalize = (s: string) =>
   s
     .normalize('NFD')
@@ -637,11 +574,13 @@ function Results({
   entries,
   result,
   replay,
+  back,
   home,
 }: {
   entries: Entry[]
   result: Outcome
   replay: () => void
+  back?: () => void
   home: () => void
 }) {
   return (
@@ -684,9 +623,9 @@ function Results({
             <RotateCcw />
             Repetir caso
           </button>
-          <button className="outline" onClick={home}>
+          <button className="outline" onClick={back ?? home}>
             <Folder />
-            Volver al archivo
+            {back ? 'Volver a Mi progreso' : 'Volver al archivo'}
           </button>
         </div>
       </section>
@@ -696,22 +635,71 @@ function Results({
 
 function App() {
   const [session, set] = useState(restore)
-  const [panel, setPanel] = useState<'guide' | 'progress' | 'restart'>()
+  const [panel, setPanel] = useState<'guide' | 'restart'>()
+  const [temporary, setTemporary] = useState(false)
   const [pending, setPending] = useState<Pick<Game, 'caseId' | 'mode'>>()
   const dialog = useRef<HTMLDialogElement>(null)
 
-  const viewedResult = session.results.find((result) => result.caseId === session.viewing)
-  const game = session.open ? (viewedResult ?? session.active ?? session.results[0]) : undefined
+  const viewedResult = session.viewing === undefined ? undefined : session.results[session.viewing]
+  const inProgress = session.page === 'progress'
+  const overall = Math.round((100 * countCases(session)) / cases.length)
+  const game =
+    session.page === 'game' ? (viewedResult ?? session.active ?? session.results[0]) : undefined
   const route = resolveRoute(game?.path ?? [], game?.caseId)
   const result = typeof route.current === 'string' ? undefined : route.current
-  const page = game ? (result ? 'Resultado' : caseInfo(game.caseId).name) : 'Archivo de decisiones'
+  const page = inProgress
+    ? 'Mi progreso'
+    : game
+      ? result
+        ? 'Resultado'
+        : caseInfo(game.caseId).name
+      : 'Archivo de decisiones'
+  const lastSaved = useRef<string | null>(null)
+  useEffect(() => {
+    const encoded = serialize(session)
+    if (lastSaved.current === encoded) return
+    try {
+      localStorage.setItem(storageKey, encoded)
+      lastSaved.current = encoded
+      setTemporary(false)
+      try {
+        sessionStorage.removeItem(legacyKey)
+      } catch {
+        /* Solo se limpia tras guardar. */
+      }
+    } catch {
+      setTemporary(true)
+    }
+  }, [session.active, session.results, session.mode])
+  useEffect(() => {
+    // Una pestaña anterior no debe volver a guardar una copia desactualizada del historial.
+    function sync(event: StorageEvent) {
+      if (event.key !== storageKey || !event.newValue || event.storageArea !== localStorage) return
+      try {
+        const raw = localStorage.getItem(storageKey)
+        if (!raw || raw === lastSaved.current) return
+        const data = parseBackup(raw)
+        lastSaved.current = serialize(data)
+        setTemporary(false)
+        setPanel(undefined)
+        set((current) => ({ ...data, page: current.page === 'catalog' ? 'catalog' : 'progress' }))
+      } catch {
+        setTemporary(true)
+      }
+    }
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
+  }, [])
   useEffect(() => {
     try {
-      sessionStorage.setItem(storageKey, JSON.stringify(session))
+      sessionStorage.setItem(
+        storageKey,
+        JSON.stringify({ page: session.page, viewing: session.viewing }),
+      )
     } catch {
-      /* Continue in memory. */
+      /* El progreso puede persistir aunque no se pueda recordar la pantalla. */
     }
-  }, [session])
+  }, [session.page, session.viewing])
   useEffect(() => {
     document.title = 'UMBRAL · ' + page
     document.querySelector('main')?.focus({ preventScroll: true })
@@ -723,15 +711,19 @@ function App() {
   }, [panel])
   function home() {
     setPanel(undefined)
-    set({ ...session, open: false, viewing: undefined })
+    set({ ...session, page: 'catalog', viewing: undefined })
+  }
+  function progress() {
+    setPanel(undefined)
+    set({ ...session, page: 'progress', viewing: undefined })
   }
   function resume() {
     setPanel(undefined)
-    set({ ...session, open: true, viewing: undefined, mode: session.active!.mode })
+    set({ ...session, page: 'game', viewing: undefined, mode: session.active!.mode })
   }
   function begin(mode: Mode, caseId: CaseId) {
     setPanel(undefined)
-    set({ ...session, active: { mode, path: [], caseId }, mode, open: true, viewing: undefined })
+    set({ ...session, active: { mode, path: [], caseId }, mode, page: 'game', viewing: undefined })
   }
   function requestStart(mode: Mode, caseId: CaseId) {
     if (session.active) {
@@ -740,16 +732,7 @@ function App() {
     } else begin(mode, caseId)
   }
   function choose(index: number) {
-    if (!game) return
-    const next = { ...game, path: [...game.path, index] }
-    if (typeof resolveRoute(next.path, next.caseId).current === 'string')
-      set({ ...session, active: next })
-    else
-      set({
-        ...session,
-        active: undefined,
-        results: [next, ...session.results.filter((r) => r.caseId !== next.caseId)],
-      })
+    set(decide(session, index, Date.now()))
   }
   return (
     <div className="app">
@@ -759,19 +742,42 @@ function App() {
           UMBRAL
         </button>
         <nav>
-          <button onClick={home} className="selected">
+          <button
+            onClick={home}
+            className={inProgress ? undefined : 'selected'}
+            aria-current={!inProgress ? 'page' : undefined}
+          >
             Casos
           </button>
           <button onClick={() => setPanel('guide')}>Cómo funciona</button>
-          <button onClick={() => setPanel('progress')}>Mi progreso</button>
+          <button
+            onClick={progress}
+            className={inProgress ? 'selected' : undefined}
+            aria-current={inProgress ? 'page' : undefined}
+          >
+            Mi progreso
+          </button>
         </nav>
-        <SessionProgress
-          game={game ?? session.active ?? session.results[0]}
-          open={() => setPanel('progress')}
-        />
+        <SessionProgress game={game} overall={overall} open={progress} />
       </header>
       <main tabIndex={-1}>
-        {!game ? (
+        {temporary && (
+          <p role="alert" className="storage-warning">
+            No se puede guardar en este navegador. Exporta tu progreso antes de salir.
+          </p>
+        )}
+        {inProgress ? (
+          <ProgressPage
+            temporary={temporary}
+            session={session}
+            overall={overall}
+            home={home}
+            resume={resume}
+            start={(id) => requestStart(session.mode, id)}
+            view={(index) => set({ ...session, page: 'game', viewing: index })}
+            load={(data) => set({ ...data, page: 'progress' })}
+          />
+        ) : !game ? (
           <Catalog
             session={session}
             start={(id) => requestStart(session.mode, id)}
@@ -794,6 +800,7 @@ function App() {
                 entries={route.entries}
                 result={route.current}
                 replay={() => requestStart(game.mode, game.caseId)}
+                back={viewedResult ? progress : undefined}
                 home={home}
               />
             )}
@@ -813,13 +820,7 @@ function App() {
             <X />
           </button>
           <span className="eyebrow ruled">Umbral</span>
-          <h2 id="dialog-title">
-            {panel === 'guide'
-              ? 'Cómo funciona'
-              : panel === 'restart'
-                ? '¿Reemplazar la partida?'
-                : 'Mi progreso'}
-          </h2>
+          <h2 id="dialog-title">{panel === 'guide' ? 'Cómo funciona' : '¿Reemplazar la partida?'}</h2>
           {panel === 'guide' ? (
             <>
               <p>
@@ -832,7 +833,8 @@ function App() {
               </p>
               <p>
                 Al final podrás revisar tu recorrido y probar otra estrategia. Los casos y las
-                organizaciones son ficticios.
+                organizaciones son ficticios. En Mi progreso puedes retomar una partida, consultar tus
+                intentos o guardar una copia.
               </p>
               <button className="wine" onClick={() => setPanel(undefined)}>
                 Entendido <Check />
@@ -852,37 +854,7 @@ function App() {
                 Continuar partida
               </button>
             </>
-          ) : (
-            <>
-              <p>
-                Esta pestaña conserva una partida y el último resultado de cada caso durante la sesión.
-                La barra indica cuántas decisiones llevas de las previstas en tu recorrido.
-              </p>
-              {session.active && (
-                <button className="wine" onClick={resume}>
-                  Continuar «{caseInfo(session.active.caseId).name}» · {session.active.mode}
-                  <ArrowRight />
-                </button>
-              )}
-              {session.results.length > 0 && <p>Resultados de la sesión</p>}
-              {session.results.map((saved) => (
-                <button
-                  key={saved.caseId}
-                  className="outline"
-                  onClick={() => {
-                    setPanel(undefined)
-                    set({ ...session, open: true, viewing: saved.caseId })
-                  }}
-                >
-                  {caseInfo(saved.caseId).name} · {saved.mode}
-                  <ArrowRight />
-                </button>
-              ))}
-              {!session.results.length && !session.active && (
-                <p>Abre cualquier expediente para empezar.</p>
-              )}
-            </>
-          )}
+          ) : null}
         </div>
       </dialog>
     </div>

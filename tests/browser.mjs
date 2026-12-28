@@ -10,7 +10,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 async function checkLayout(page) {
   const overflow = await page.evaluate(() => {
     const items = document.querySelectorAll(
-      'header button, .file button, .steps li, .action, .option, .intro, .facts li, .controls button, .entry p, .headingResult, .help summary, details p',
+      'header button, .file button, .steps li, .action, .option, .intro, .facts li, .controls button, .entry p, .headingResult, .help summary, details p, .score-sheet button, .record button, .drawer-sheet strong, .learning, .backups button, .progress-page h1',
     )
     return [...items]
       .filter((el) => {
@@ -104,8 +104,16 @@ async function checkSession(page) {
   await page.reload()
   assert.equal(await page.locator('.steps [aria-current]').textContent(), '2Revisión')
   await click('Mi progreso')
-  assert.equal(await page.locator('dialog .outline').count(), ids.length)
-  await page.locator('dialog .outline').filter({ hasText: 'Un acceso para ayer' }).click()
+  await checkLayout(page)
+  assert.equal(await page.locator('.learning').count(), ids.length)
+  assert.equal(await page.locator('.ongoing').count(), 1)
+  assert.equal(await page.locator('.ring strong').textContent(), '100 %')
+  const total = Object.values(expected).reduce((sum, routes) => sum + Object.keys(routes).length, 0) * 2
+  assert.equal(
+    await page.locator('.score-sheet>div').last().locator('strong').textContent(),
+    String(total),
+  )
+  await page.locator('.drawer[data-case="acceso"]').click()
   await page.reload()
   assert.match(await page.locator('.headingResult h3').innerText(), /Un acceso para ayer/)
   await click('Repetir caso')
@@ -122,6 +130,7 @@ async function checkSession(page) {
   await page.locator('.file[data-photo="correo"] button').click()
   await click('Empezar nueva partida')
   assert.equal(await page.locator('.steps [aria-current]').textContent(), '1Mensaje')
+  await page.evaluate(() => localStorage.removeItem('umbral.progreso.2'))
   await page.evaluate(() =>
     sessionStorage.setItem(
       'umbral.sesion.1',
@@ -141,12 +150,66 @@ async function checkSession(page) {
   assert.equal(await page.locator('.file').count(), 2)
 }
 
+async function checkProgress(page) {
+  const click = (name) => page.getByRole('button', { name, exact: true }).click()
+  await click('Mi progreso')
+  assert.equal(await page.locator('.ring strong').innerText(), '67 %')
+  assert.equal(await page.locator('.record.completed').count(), 2)
+  await click('Filtros')
+  await page.getByLabel('Filtrar por expediente').selectOption('acceso')
+  assert.equal(await page.locator('.record.completed').count(), 1)
+  await page.getByLabel('Filtrar por modo').selectOption('Práctica')
+  assert.equal(await page.locator('.record.completed').count(), 0)
+  await click('Quitar filtros')
+  await page.locator('.drawer[data-case="control"]').click()
+  await page.locator('.option').nth(1).click()
+  await click('Mi progreso')
+  const [copy] = await Promise.all([page.waitForEvent('download'), click('Exportar progreso')])
+  const file = await copy.path()
+  const another = await page.context().newPage()
+  await another.goto(url)
+  await another.getByRole('button', { name: 'Mi progreso', exact: true }).click()
+  assert.equal(await another.locator('.record.completed').count(), 2)
+  await another.getByRole('button', { name: 'Continuar caso', exact: true }).click()
+  assert.equal(await another.locator('.steps [aria-current]').textContent(), '2Revisión')
+  await click('Continuar caso')
+  await page.locator('.option').first().click()
+  await page.locator('.option').first().click()
+  await click('Mi progreso')
+  assert.equal(await page.locator('.ring strong').innerText(), '100 %')
+  await another.locator('.record.completed').nth(2).waitFor()
+  assert.equal(await another.locator('.ring strong').innerText(), '100 %')
+  await another.close()
+  const input = page.locator('input[type=file]')
+  await input.setInputFiles({
+    name: 'error.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{}'),
+  })
+  await page.getByText(/Copia inválida/).waitFor()
+  assert.equal(await page.locator('.record.completed').count(), 3)
+  await input.setInputFiles(file)
+  await click('Cancelar')
+  assert.equal(await page.locator('.record.completed').count(), 3)
+  await input.setInputFiles(file)
+  await click('Reemplazar mi progreso')
+  await page.reload()
+  assert.equal(await page.locator('.record.completed').count(), 2)
+  assert.equal(await page.locator('.ongoing').count(), 1)
+  await page.locator('.record.completed').last().locator('button').click()
+  assert.match(await page.locator('.headingResult p').textContent(), /Solicitud detenida/)
+  await click('Volver a Mi progreso')
+  await click('Continuar caso')
+  assert.equal(await page.locator('.steps [aria-current]').textContent(), '2Revisión')
+}
+
 async function run(width) {
-  const page = await browser.newPage({
+  const context = await browser.newContext({
     viewport: { width, height: 850 },
     offline: true,
     reducedMotion: 'reduce',
   })
+  const page = await context.newPage()
   page.setDefaultTimeout(5000)
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
@@ -180,9 +243,10 @@ async function run(width) {
     )
   }
   await checkSession(page)
+  await checkProgress(page)
   assert.deepEqual(errors, [])
   console.log(width, 'Sesión, filtros, reanudación y repetición correctos')
-  await page.close()
+  await context.close()
 }
 
 try {
