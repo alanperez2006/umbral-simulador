@@ -24,9 +24,17 @@ import {
   CheckSquare,
   UsersRound,
 } from 'lucide-react'
-import { type Mode, type Entry, type Scene, type Outcome, resolveRoute, steps, title } from './case.ts'
-import { emailSteps } from './email.ts'
-const allSteps: Record<string, import('./case.ts').Step> = {...steps, ...emailSteps}
+import {
+  type Mode,
+  type Entry,
+  type Scene,
+  type Outcome,
+  type CaseId,
+  resolveRoute,
+  allSteps,
+  steps,
+  title,
+} from './case.ts'
 import '@fontsource/source-serif-4/latin-400.css'
 import '@fontsource/source-serif-4/latin-600.css'
 import '@fontsource/source-serif-4/latin-700.css'
@@ -43,32 +51,40 @@ const photosByPath = import.meta.glob<string>(
 )
 const photo = (name: string) => photosByPath['./archivo/' + name + '.webp']
 
-type Game = { mode: Mode; path: number[]; caseId?: 'acceso' | 'correo' }
-type Session = { active?: Game; last?: Game; mode: Mode; open: boolean }
+type Game = { mode: Mode; path: number[]; caseId: CaseId }
+type Session = { active?: Game; results: Game[]; viewing?: CaseId; mode: Mode; open: boolean }
 const storageKey = 'umbral.sesion.1'
 const modes: Mode[] = ['Aprendizaje', 'Práctica']
+
 function restore(): Session {
   try {
-    const s: Session = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null')
+    // Earlier versions kept only the last result and omitted the first case's ID.
+    const s: Session & { last?: Game } = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null')
     if (s && modes.includes(s.mode) && typeof s.open === 'boolean') {
-      for (const game of [s.active, s.last]) {
+      const results = s.results ?? (s.last ? [s.last] : [])
+      const validate = (game: Game, active: boolean) => {
+        game.caseId ??= 'acceso'
         if (
-          game &&
-          (!modes.includes(game.mode) ||
-            !Array.isArray(game.path) ||
-            (typeof resolveRoute(game.path, game.caseId).current === 'string') !== (game === s.active))
+          !modes.includes(game.mode) ||
+          !Array.isArray(game.path) ||
+          (typeof resolveRoute(game.path, game.caseId).current === 'string') !== active
         )
           throw Error()
       }
-      return s
+      if (s.active) validate(s.active, true)
+      results.forEach((game) => validate(game, false))
+      return { active: s.active, results, viewing: s.viewing, open: s.open, mode: s.mode }
     }
   } catch {
     /* Session storage can be unavailable or stale. */
   }
-  return { mode: 'Aprendizaje', open: false }
+  return { mode: 'Aprendizaje', open: false, results: [] }
 }
 
 function phasesFor(scene: Scene) {
+  if (scene === 'rectificacion') return ['Cierre', 'Corrección']
+  if (scene === 'cierre' || scene === 'omision' || scene === 'hallazgos')
+    return ['Cierre', 'Revisión', 'Impacto']
   if (scene === 'mensaje') return ['Mensaje', 'Decisión', 'Respuesta']
   if (scene === 'pagina' || scene === 'datos') return ['Mensaje', 'Página', 'Respuesta']
   if (scene === 'confirmacion') return ['Mensaje', 'Verificación']
@@ -102,6 +118,7 @@ function SessionProgress({ game, open }: { game?: Game; open: () => void }) {
 const cases = [
   {
     name: title,
+    subtitle: 'Solicitud de acceso temporal',
     image: 'acceso',
     category: 'Ciberseguridad',
     level: 'Media',
@@ -111,6 +128,7 @@ const cases = [
   },
   {
     name: 'Una actualización pendiente',
+    subtitle: 'Solicitud de actualización de credenciales',
     image: 'correo',
     category: 'Ciberseguridad',
     level: 'Baja',
@@ -119,15 +137,20 @@ const cases = [
     tags: 'Phishing · Ingeniería social · Fraude',
   },
   {
-    name: 'Control omitido',
+    name: 'El control que no llegó al cierre',
+    subtitle: 'Revisión semanal de pagos duplicados',
     image: 'control',
     category: 'Riesgo operacional',
     level: 'Alta',
     time: 12,
-    text: 'Un control clave del proceso no se ejecutó en el plazo previsto. ¿Cómo evalúas el impacto y qué medidas tomas?',
-    tags: 'Controles · Incumplimiento · Impacto',
+    text: 'Falta la constancia de la revisión semanal de pagos. ¿Qué informas a la jefatura antes del cierre?',
+    tags: 'Control omitido · Evidencia · Impacto',
   },
-]
+] as const
+function caseInfo(id: CaseId) {
+  const index = cases.findIndex((c) => c.image === id)
+  return { ...cases[index], number: String(index + 1).padStart(2, '0') }
+}
 const normalize = (s: string) =>
   s
     .normalize('NFD')
@@ -142,21 +165,24 @@ function Catalog({
 }: {
   session: Session
   select: (m: Mode) => void
-  start: (id: 'acceso' | 'correo') => void
+  start: (id: CaseId) => void
   resume: () => void
 }) {
   const [filter, setFilter] = useState(0)
   const [query, setQuery] = useState('')
   const filters = ['Todos los casos', 'Ciberseguridad', 'Riesgo operacional', 'Completados']
   const matches = cases.filter((c) =>
-    normalize([c.name, c.text, c.category, c.tags].join(' ')).includes(normalize(query.trim())),
+    normalize([c.name, c.subtitle, c.text, c.category, c.tags].join(' ')).includes(
+      normalize(query.trim()),
+    ),
   )
   const groups = [
     matches,
     ...filters.slice(1, 3).map((f) => matches.filter((c) => c.category === f)),
-    matches.filter((c) => session.last && c.image === (session.last.caseId ?? 'acceso')),
+    matches.filter((c) => session.results.some((game) => game.caseId === c.image)),
   ]
-  const continuing = (id: string) => session.active?.mode === session.mode && (session.active.caseId ?? 'acceso') === id
+  const continuing = (id: string) =>
+    session.active?.mode === session.mode && session.active.caseId === id
   return (
     <>
       <section className="hero portada">
@@ -234,22 +260,25 @@ function Catalog({
                     {c.time} min
                   </span>
                 </span>
-                {c !== cases[2] ? (
-                  <button className="wine" onClick={() => continuing(c.image) ? resume() : start(c.image as 'acceso' | 'correo')}>
-                    {continuing(c.image) ? 'Continuar' : session.last && (session.last.caseId ?? 'acceso') === c.image ? 'Repetir caso' : 'Abrir caso'}
-                    <ArrowRight />
-                  </button>
-                ) : (
-                  <span className="soon">Próximamente</span>
-                )}
+                <button
+                  className="wine"
+                  onClick={() => (continuing(c.image) ? resume() : start(c.image))}
+                >
+                  {continuing(c.image)
+                    ? 'Continuar'
+                    : groups[3].includes(c)
+                      ? 'Repetir caso'
+                      : 'Abrir caso'}
+                  <ArrowRight />
+                </button>
               </div>
             </article>
           ))}
           {!groups[filter].length && (
             <div className="empty">
               <h3>
-                {filter === 3 && !session.last
-                  ? 'Aún no has completado el caso en esta sesión.'
+                {filter === 3 && !session.results.length
+                  ? 'Aún no has completado ningún caso en esta sesión.'
                   : 'No se encontraron expedientes.'}
               </h3>
               <button
@@ -269,12 +298,25 @@ function Catalog({
   )
 }
 
-function CaseHeader({ mode, home, result, caseId }: { mode: Mode; home: () => void; result?: Outcome; caseId?: string }) {
-  const isEmail = caseId === 'correo'
-  const caseTitle = isEmail ? 'Una actualización pendiente' : title
-  const number = isEmail ? '02' : '01'
+function CaseHeader({
+  mode,
+  home,
+  result,
+  caseId,
+}: {
+  mode: Mode
+  home: () => void
+  result?: Outcome
+  caseId: CaseId
+}) {
+  const { name: caseTitle, number, category, level, time, subtitle } = caseInfo(caseId)
   return (
-    <section className={'hero ' + (result ? 'cierre' : 'caso')}>
+    <section className={'hero ' + (result ? 'cierre' : 'caso')} data-case={caseId}>
+      {caseId !== 'acceso' && (
+        <div className="exhibit" aria-hidden="true">
+          <i />
+        </div>
+      )}
       <div className="crumb">
         <button onClick={home}>
           {!result && <Folder />}
@@ -293,7 +335,9 @@ function CaseHeader({ mode, home, result, caseId }: { mode: Mode; home: () => vo
       {result ? (
         <div className="headingResult">
           <div>
-            <h3>Caso {number}: {caseTitle}</h3>
+            <h3>
+              Caso {number}: {caseTitle}
+            </h3>
             <p>
               {result.title} · {mode}
             </p>
@@ -302,7 +346,7 @@ function CaseHeader({ mode, home, result, caseId }: { mode: Mode; home: () => vo
         </div>
       ) : (
         <>
-          <p className="intro">{isEmail ? 'Un mensaje del proveedor' : 'Solicitud de acceso temporal'}</p>
+          <p className="intro">{subtitle}</p>
           <div className="meta">
             <span className="badge">
               {mode === 'Aprendizaje' ? <GraduationCap /> : <Target />}
@@ -311,19 +355,22 @@ function CaseHeader({ mode, home, result, caseId }: { mode: Mode; home: () => vo
             <span>
               <Level />
               <span>
-                <small>Dificultad: </small>{isEmail ? 'Baja' : 'Media'}
+                <small>Dificultad: </small>
+                {level}
               </span>
             </span>
             <span>
               <Clock3 />
               <span>
-                <small>Duración: ~ </small>{isEmail ? 8 : 10} min
+                <small>Duración: ~ </small>
+                {time} min
               </span>
             </span>
             <span>
               <Folder />
               <span>
-                <small>Tema: </small>Ciberseguridad
+                <small>Tema: </small>
+                {category}
               </span>
             </span>
           </div>
@@ -365,17 +412,43 @@ function Help({ scene }: { scene: Scene }) {
   )
 }
 
-function Dossier({ scene, mode, choose }: { scene: Scene; mode: Mode; choose: (i: number) => void }) {
+const emailStatus: Partial<Record<Scene, string>> = {
+  mensaje: 'Origen sin verificar',
+  pagina: 'Enlace abierto sin ingresar datos',
+  datos: 'Envío simulado de datos',
+  confirmacion: 'Proveedor consultado y reporte recibido',
+}
+const photos: Record<Scene, string> = {
+  solicitud: 'credencial',
+  alcance: 'solicitud',
+  seguimiento: 'acceso',
+  limitado: 'condiciones',
+  amplio: 'alcance',
+  mensaje: 'correo',
+  pagina: 'acceso',
+  datos: 'credencial',
+  confirmacion: 'solicitud',
+  cierre: 'control',
+  rectificacion: 'solicitud',
+  omision: 'condiciones',
+  hallazgos: 'alcance',
+}
+
+function Dossier({
+  scene,
+  mode,
+  choose,
+  caseId,
+}: {
+  scene: Scene
+  mode: Mode
+  choose: (i: number) => void
+  caseId: CaseId
+}) {
   const step = allSteps[scene]
   const phases = phasesFor(scene)
-  const photos = {
-    solicitud: 'credencial',
-    alcance: 'solicitud',
-    seguimiento: 'acceso',
-    limitado: 'condiciones',
-    amplio: 'alcance',
-    mensaje:'correo', pagina:'correo', datos:'correo', confirmacion:'solicitud',
-  }
+  const isControl = caseId === 'control'
+  const FactIcon = isControl ? FileText : caseId === 'correo' ? KeyRound : UsersRound
   return (
     <div className="dossier">
       <ol className="steps">
@@ -390,14 +463,14 @@ function Dossier({ scene, mode, choose }: { scene: Scene; mode: Mode; choose: (i
         <div className="sheet">
           <div className="rowline eyebrow">
             <span className="label">{step.source}</span>
-            <span className="ruled">Caso {['mensaje','pagina','datos','confirmacion'].includes(scene) ? '02' : '01'}</span>
+            <span className="ruled">Caso {caseInfo(caseId).number}</span>
           </div>
           <div className="message">
             <img className="photo" alt="" src={photo(photos[scene])} />
             <div>
               <p className="intro">{step.message}</p>
               <p className="fact">
-                <UsersRound />
+                <FactIcon />
                 {scene === 'solicitud' ? (
                   <span>
                     <b>Perfil solicitado:</b> Operaciones completo
@@ -441,39 +514,111 @@ function Dossier({ scene, mode, choose }: { scene: Scene; mode: Mode; choose: (i
       <aside className="stack">
         <div className="sheet">
           <h2 className="eyebrow">Dossier del caso</h2>
-          {['mensaje','pagina','datos','confirmacion'].includes(scene) ? <ul className="facts"><li><FileText/><span><b>Asunto</b> Actualización pendiente</span></li><li><UserRound/><span><b>Remitente</b> Soporte de cuentas</span></li><li><Clock3/><span><b>Plazo solicitado</b> Antes de las 12:00 p. m.</span></li><li><Folder/><span><b>Servicio</b> Portal de facturas</span></li><li><KeyRound/><span><b>Entorno</b> Simulación ficticia</span></li></ul> : <ul className="facts">
-            <li>
-              <UserRound />
-              <span>
-                <b>Solicitante</b> Jefatura de Operaciones
-              </span>
-            </li>
-            <li>
-              <FileText />
-              <span>
-                <b>Usuaria</b> Andrea · Operaciones
-              </span>
-            </li>
-            <li>
-              <Hourglass />
-              <span>
-                <b>Vigencia solicitada</b> Tres días
-              </span>
-            </li>
-            <li>
-              <Folder />
-              <span>
-                <b>Sistema</b> Gestión de clientes
-              </span>
-            </li>
-            <li>
-              <KeyRound />
-              <span>
-                <b>Autorización</b> {scene === 'limitado' ? 'Solo consulta aprobada' : 'Pendiente'}
-              </span>
-            </li>
-          </ul>
-          }
+          {isControl ? (
+            <ul className="facts">
+              <li>
+                <UserRound />
+                <span>
+                  <b>Responsable</b> Operaciones
+                </span>
+              </li>
+              <li>
+                <Folder />
+                <span>
+                  <b>Control</b> Detección de pagos duplicados
+                </span>
+              </li>
+              <li>
+                <Clock3 />
+                <span>
+                  <b>Vencimiento</b> Viernes, 5:00 p. m.
+                </span>
+              </li>
+              <li>
+                <FileText />
+                <span>
+                  <b>Revisión</b>{' '}
+                  {scene === 'cierre'
+                    ? 'Sin constancia'
+                    : scene === 'hallazgos'
+                      ? 'Fuera de plazo, 5:40 p. m.'
+                      : 'Omitida al cierre'}
+                </span>
+              </li>
+              <li>
+                <Hourglass />
+                <span>
+                  <b>Impacto</b> {scene === 'hallazgos' ? 'Tres alertas por validar' : 'Por determinar'}
+                </span>
+              </li>
+            </ul>
+          ) : caseId === 'correo' ? (
+            <ul className="facts">
+              <li>
+                <FileText />
+                <span>
+                  <b>Asunto</b> Actualización pendiente de su cuenta
+                </span>
+              </li>
+              <li>
+                <UserRound />
+                <span>
+                  <b>Remitente visible</b> Soporte de cuentas
+                </span>
+              </li>
+              <li>
+                <Clock3 />
+                <span>
+                  <b>Plazo solicitado</b> Antes de las 12:00 p. m.
+                </span>
+              </li>
+              <li>
+                <Folder />
+                <span>
+                  <b>Servicio</b> Portal de facturas
+                </span>
+              </li>
+              <li>
+                <KeyRound />
+                <span>
+                  <b>Estado</b> {emailStatus[scene]}
+                </span>
+              </li>
+            </ul>
+          ) : (
+            <ul className="facts">
+              <li>
+                <UserRound />
+                <span>
+                  <b>Solicitante</b> Jefatura de Operaciones
+                </span>
+              </li>
+              <li>
+                <FileText />
+                <span>
+                  <b>Usuaria</b> Andrea · Operaciones
+                </span>
+              </li>
+              <li>
+                <Hourglass />
+                <span>
+                  <b>Vigencia solicitada</b> Tres días
+                </span>
+              </li>
+              <li>
+                <Folder />
+                <span>
+                  <b>Sistema</b> Gestión de clientes
+                </span>
+              </li>
+              <li>
+                <KeyRound />
+                <span>
+                  <b>Autorización</b> {scene === 'limitado' ? 'Solo consulta aprobada' : 'Pendiente'}
+                </span>
+              </li>
+            </ul>
+          )}
           {mode === 'Aprendizaje' && <Help scene={scene} />}
         </div>
       </aside>
@@ -500,9 +645,13 @@ function Results({
             <h2>Tu recorrido</h2>
             <span className="eyebrow">Las decisiones que tomaste, en orden</span>
           </div>
-          {entries.map(({ step, choice }, i) => (
+          {entries.map(({ scene, step, choice }, i) => (
             <div className="entry" key={choice.action}>
-              <img src={photo(['solicitud', 'alcance', 'condiciones'][i])} className="photo" alt="" />
+              <img
+                src={photo(scene in steps ? ['solicitud', 'alcance', 'condiciones'][i] : photos[scene])}
+                className="photo"
+                alt=""
+              />
               <div>
                 <span>0{i + 1}</span>
                 <h3>{step.phase}</h3>
@@ -541,14 +690,14 @@ function Results({
 function App() {
   const [session, set] = useState(restore)
   const [panel, setPanel] = useState<'guide' | 'progress' | 'restart'>()
-  const [showingLast, showResult] = useState(false)
-  const [pendingCase, setPendingCase] = useState<'acceso' | 'correo'>('acceso')
+  const [pending, setPending] = useState<Pick<Game, 'caseId' | 'mode'>>()
   const dialog = useRef<HTMLDialogElement>(null)
 
-  const game = showingLast ? session.last : session.open ? (session.active ?? session.last) : undefined
+  const viewedResult = session.results.find((result) => result.caseId === session.viewing)
+  const game = session.open ? (viewedResult ?? session.active ?? session.results[0]) : undefined
   const route = resolveRoute(game?.path ?? [], game?.caseId)
   const result = typeof route.current === 'string' ? undefined : route.current
-  const page = game ? (result ? 'Resultado' : game.caseId === 'correo' ? 'Una actualización pendiente' : title) : 'Archivo de decisiones'
+  const page = game ? (result ? 'Resultado' : caseInfo(game.caseId).name) : 'Archivo de decisiones'
   useEffect(() => {
     try {
       sessionStorage.setItem(storageKey, JSON.stringify(session))
@@ -566,32 +715,34 @@ function App() {
     else dialog.current?.close()
   }, [panel])
   function home() {
-    showResult(false)
     setPanel(undefined)
-    set({ ...session, open: false })
+    set({ ...session, open: false, viewing: undefined })
   }
   function resume() {
-    showResult(false)
     setPanel(undefined)
-    set({ ...session, open: true, mode: session.active!.mode })
+    set({ ...session, open: true, viewing: undefined, mode: session.active!.mode })
   }
-  function begin(mode: Mode, caseId: 'acceso' | 'correo' = pendingCase) {
-    showResult(false)
+  function begin(mode: Mode, caseId: CaseId) {
     setPanel(undefined)
-    set({ ...session, active: { mode, path: [], caseId }, mode, open: true })
+    set({ ...session, active: { mode, path: [], caseId }, mode, open: true, viewing: undefined })
   }
-  function requestStart(mode: Mode, caseId: 'acceso' | 'correo') {
-    setPendingCase(caseId)
+  function requestStart(mode: Mode, caseId: CaseId) {
     if (session.active) {
-      set({ ...session, mode })
+      setPending({ caseId, mode })
       setPanel('restart')
     } else begin(mode, caseId)
   }
   function choose(index: number) {
     if (!game) return
     const next = { ...game, path: [...game.path, index] }
-    if (typeof resolveRoute(next.path, next.caseId).current === 'string') set({ ...session, active: next })
-    else set({ ...session, active: undefined, last: next })
+    if (typeof resolveRoute(next.path, next.caseId).current === 'string')
+      set({ ...session, active: next })
+    else
+      set({
+        ...session,
+        active: undefined,
+        results: [next, ...session.results.filter((r) => r.caseId !== next.caseId)],
+      })
   }
   return (
     <div className="app">
@@ -608,7 +759,7 @@ function App() {
           <button onClick={() => setPanel('progress')}>Mi progreso</button>
         </nav>
         <SessionProgress
-          game={game ?? session.active ?? session.last}
+          game={game ?? session.active ?? session.results[0]}
           open={() => setPanel('progress')}
         />
       </header>
@@ -624,12 +775,18 @@ function App() {
           <>
             <CaseHeader home={home} mode={game.mode} result={result} caseId={game.caseId} />
             {typeof route.current === 'string' ? (
-              <Dossier key={route.current} scene={route.current} mode={game.mode} choose={choose} />
+              <Dossier
+                caseId={game.caseId}
+                key={route.current}
+                scene={route.current}
+                mode={game.mode}
+                choose={choose}
+              />
             ) : (
               <Results
                 entries={route.entries}
                 result={route.current}
-                replay={() => requestStart(game.mode, game.caseId ?? 'acceso')}
+                replay={() => requestStart(game.mode, game.caseId)}
                 home={home}
               />
             )}
@@ -653,7 +810,7 @@ function App() {
             {panel === 'guide'
               ? 'Cómo funciona'
               : panel === 'restart'
-                ? '¿Reiniciar el caso?'
+                ? '¿Reemplazar la partida?'
                 : 'Mi progreso'}
           </h2>
           {panel === 'guide' ? (
@@ -674,14 +831,15 @@ function App() {
                 Entendido <Check />
               </button>
             </>
-          ) : panel === 'restart' ? (
+          ) : panel === 'restart' && pending ? (
             <>
               <p>
-                Tienes un recorrido en {session.active?.mode}. Si empiezas en {session.mode}, se
-                reemplazará la partida en curso.
+                Tienes una partida de «{session.active && caseInfo(session.active.caseId).name}» en{' '}
+                {session.active?.mode}. Si abres «{caseInfo(pending.caseId).name}» en {pending.mode},
+                perderás el recorrido en curso.
               </p>
-              <button className="wine" onClick={() => begin(session.mode)}>
-                Empezar de nuevo
+              <button className="wine" onClick={() => begin(pending.mode, pending.caseId)}>
+                Empezar nueva partida
               </button>
               <button className="outline" onClick={resume}>
                 Continuar partida
@@ -690,28 +848,32 @@ function App() {
           ) : (
             <>
               <p>
-                Esta pestaña conserva tu partida y tu último resultado durante la sesión. La barra indica
-                cuántas decisiones llevas de las previstas en tu recorrido.
+                Esta pestaña conserva una partida y el último resultado de cada caso durante la sesión.
+                La barra indica cuántas decisiones llevas de las previstas en tu recorrido.
               </p>
               {session.active && (
                 <button className="wine" onClick={resume}>
-                  Continuar en {session.active.mode}
+                  Continuar «{caseInfo(session.active.caseId).name}» · {session.active.mode}
                   <ArrowRight />
                 </button>
               )}
-              {session.last && (
+              {session.results.length > 0 && <p>Resultados de la sesión</p>}
+              {session.results.map((saved) => (
                 <button
+                  key={saved.caseId}
                   className="outline"
                   onClick={() => {
                     setPanel(undefined)
-                    showResult(true)
+                    set({ ...session, open: true, viewing: saved.caseId })
                   }}
                 >
-                  Ver último resultado
+                  {caseInfo(saved.caseId).name} · {saved.mode}
                   <ArrowRight />
                 </button>
+              ))}
+              {!session.results.length && !session.active && (
+                <p>Abre cualquier expediente para empezar.</p>
               )}
-              {!session.last && !session.active && <p>Abre «{title}» para empezar.</p>}
             </>
           )}
         </div>

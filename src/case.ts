@@ -1,6 +1,10 @@
-import { emailSteps } from './email.ts'
+import { emailSteps, type EmailScene } from './email.ts'
+import { controlSteps, type ControlScene } from './control.ts'
 export type Mode = 'Aprendizaje' | 'Práctica'
-export type Scene = 'solicitud' | 'alcance' | 'limitado' | 'amplio' | 'seguimiento' | 'mensaje' | 'pagina' | 'datos' | 'confirmacion'
+type AccessScene = 'solicitud' | 'alcance' | 'limitado' | 'amplio' | 'seguimiento'
+export type Scene = AccessScene | EmailScene | ControlScene
+const roots = { acceso: 'solicitud', correo: 'mensaje', control: 'cierre' } as const
+export type CaseId = keyof typeof roots
 export type Outcome = {
   title: string
   considered: string
@@ -14,7 +18,19 @@ export type Choice = {
   next: Scene | Outcome
 }
 export type Step = {
-  phase: 'Solicitud' | 'Alcance' | 'Condiciones' | 'Seguimiento' | 'Mensaje' | 'Página' | 'Respuesta' | 'Verificación'
+  phase:
+    | 'Solicitud'
+    | 'Alcance'
+    | 'Condiciones'
+    | 'Seguimiento'
+    | 'Mensaje'
+    | 'Página'
+    | 'Respuesta'
+    | 'Verificación'
+    | 'Cierre'
+    | 'Corrección'
+    | 'Revisión'
+    | 'Impacto'
   source: string
   message: string
   fact: string
@@ -25,7 +41,7 @@ export type Step = {
 }
 
 export const title = 'Un acceso para ayer'
-export const steps: Record<Exclude<Scene, 'mensaje' | 'pagina' | 'datos' | 'confirmacion'>, Step> = {
+export const steps: Record<AccessScene, Step> = {
   solicitud: {
     phase: 'Solicitud',
     source: 'Solicitud de acceso',
@@ -273,6 +289,8 @@ export const steps: Record<Exclude<Scene, 'mensaje' | 'pagina' | 'datos' | 'conf
   },
 }
 
+export const allSteps: Record<Scene, Step> = { ...steps, ...emailSteps, ...controlSteps }
+
 export interface Entry {
   scene: Scene
   step: Step
@@ -280,13 +298,13 @@ export interface Entry {
 }
 
 // Reconstruct the route from choices, so a saved result cannot diverge from its history.
-export function resolveRoute(path: number[], caseId = 'acceso') {
-  let current: Scene | Outcome = caseId === 'correo' ? 'mensaje' : 'solicitud'
-  const all: Record<string, Step> = {...steps, ...emailSteps}
+export function resolveRoute(path: number[], caseId: CaseId = 'acceso') {
+  if (!Object.hasOwn(roots, caseId)) throw Error('Expediente inválido')
+  let current: Scene | Outcome = roots[caseId]
   const entries: Entry[] = []
   for (const index of path) {
     if (typeof current !== 'string' || !Number.isInteger(index)) throw Error('Ruta inválida')
-    const step: Step = all[current]
+    const step: Step = allSteps[current]
     const choice: Choice = step.choices[index]
     if (!choice) throw Error('Opción inválida')
     entries.push({ scene: current, step, choice })
