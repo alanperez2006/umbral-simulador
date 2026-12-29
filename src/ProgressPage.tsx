@@ -4,18 +4,16 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock3,
-  Coins,
   Download,
   FolderOpen,
   KeyRound,
   Mail,
   SlidersHorizontal,
-  Target,
   Upload,
   X,
 } from 'lucide-react'
 import { resolveRoute, type CaseId } from './case.ts'
-import { cases, caseInfo, photo } from './catalog.ts'
+import { cases, caseInfo } from './catalog.ts'
 import {
   countCases,
   modes,
@@ -24,6 +22,7 @@ import {
   type Progress,
   type Session,
   type Attempt,
+  type Game,
 } from './progress.ts'
 
 type Props = {
@@ -36,18 +35,74 @@ type Props = {
   view: (index: number) => void
   load: (progress: Progress) => void
 }
-const topics = {
-  acceso: { icon: KeyRound, title: 'Gestión de accesos' },
-  correo: { icon: Mail, title: 'Señales de alerta' },
-  control: { icon: Coins, title: 'Control y conciliación' },
+function CoinStacks() {
+  return (
+    <svg viewBox="0 0 36 30" fill="none" stroke="currentColor" aria-hidden="true">
+      <ellipse cx="24" cy="6" rx="9.5" ry="3.5" />
+      <path d="M14.5 6v6M33.5 6v13c0 2.3-6 3.8-12 3.5M14.5 10c0 4.8 19 4.8 19 0M20 17c6.5 1 13.5-.5 13.5-3M21 20c6.5 1 12.5-.6 12.5-3" />
+      <ellipse cx="11" cy="15" rx="9.5" ry="3.5" />
+      <path d="M1.5 15v9c0 5 19 5 19 0v-9M1.5 19.5c0 5 19 5 19 0" />
+    </svg>
+  )
 }
-const dateFormat = new Intl.DateTimeFormat('es-PE', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-})
+function Bullseye() {
+  return (
+    <svg
+      viewBox="0 0 26 26"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M22.4 8.8A10.5 10.5 0 1 1 16.4 3M18 12a5.6 5.6 0 1 1-5.2-5.2M12.4 12.5l9-9m-2 2 .4-3L22 .6l.4 2.5 2.5.3-2 2.2z" />
+      <circle cx="12.4" cy="12.5" r="1.35" />
+    </svg>
+  )
+}
+const topics = {
+  acceso: {
+    icon: KeyRound,
+    title: 'Gestión de accesos',
+    name: 'Un acceso para ayer',
+    serial: '000743',
+    intro: 'Revisa quién autoriza el acceso, qué permisos se solicitan y durante cuánto tiempo.',
+  },
+  correo: {
+    icon: Mail,
+    title: 'Señales de alerta',
+    name: 'Correo sospechoso',
+    serial: '000744',
+    intro: 'Identifica qué señales del mensaje te ayudan a comprobar su origen.',
+  },
+  control: {
+    icon: CoinStacks,
+    title: 'Control y conciliación',
+    name: 'Control de pagos',
+    serial: '000745',
+    intro: 'Revisa qué evidencia permite saber si se completó el control de pagos.',
+  },
+} satisfies Record<
+  CaseId,
+  {
+    icon: typeof KeyRound | typeof CoinStacks
+    title: string
+    name: string
+    serial: string
+    intro: string
+  }
+>
+const dateFormat = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short', year: 'numeric' })
+const hourFormat = new Intl.DateTimeFormat('es-PE', { hour: 'numeric', minute: '2-digit', hour12: true })
+function recordDate(time: number) {
+  const day = new Date(time)
+  const now = new Date()
+  const label = day.toDateString()
+  if (label === now.toDateString()) return 'Hoy, ' + hourFormat.format(day)
+  now.setDate(now.getDate() - 1)
+  if (label === now.toDateString()) return 'Ayer, ' + hourFormat.format(day)
+  return dateFormat.format(day)
+}
 const number = (i: number) => String(i).padStart(2, '0')
 const attempts = (n: number) => (n === 1 ? '1 intento' : n + ' intentos')
 function outcome(game: Attempt) {
@@ -140,11 +195,65 @@ function Backups({ session, load }: Pick<Props, 'session' | 'load'>) {
   )
 }
 
-function Photograph({ id }: { id: CaseId }) {
+function RecordSheet({
+  game,
+  order,
+  serial,
+  onOpen,
+}: {
+  game: Attempt | Game
+  order: number
+  serial: number
+  onOpen: () => void
+}) {
+  const done = 'finishedAt' in game
+  const timestamp = done ? game.finishedAt : game.updatedAt
+  const id = game.caseId
+  const item = topics[id]
+  const { entries } = resolveRoute(game.path, id)
+  const summary = done
+    ? entries.at(-1)!.choice.recap
+    : game.path.length
+      ? 'Aún tienes decisiones por tomar. Retoma el caso en la decisión ' + (game.path.length + 1) + '.'
+      : 'Aún tienes pendiente tu primera decisión.'
   return (
-    <span className={'record-photo ' + id} aria-hidden="true">
-      <img src={photo(id)} alt="" />
-    </span>
+    <article className={done ? 'record completed' : 'record ongoing'}>
+      <span className={'record-photo ' + id} aria-hidden="true" />
+      <div className="record-copy">
+        <h3>
+          <span>Caso {caseInfo(id).number}</span> · {item.name}
+        </h3>
+        <p>
+          Intento {order} · <b>{done ? 'Completado' : 'En progreso'}</b> · {game.mode}
+        </p>
+        <div title={done ? outcome(game).title : undefined}>
+          {done ? <CheckCircle2 /> : <Clock3 />}
+          <span>{summary}</span>
+        </div>
+      </div>
+      <div className="record-link">
+        <span>
+          <CalendarDays />
+          {timestamp ? (
+            <time
+              dateTime={new Date(timestamp).toISOString()}
+              title={new Date(timestamp).toLocaleString('es-PE')}
+            >
+              {recordDate(timestamp)}
+            </time>
+          ) : (
+            'Sesión anterior'
+          )}
+        </span>
+        <button className="outline" onClick={onOpen}>
+          {done ? 'Ver resultado' : 'Continuar'} <ArrowRight />
+        </button>
+      </div>
+      <small aria-hidden="true">
+        <span>EXP. {item.serial}</span>
+        <span>REG. D-{String(serial).padStart(4, '0')}</span>
+      </small>
+    </article>
   )
 }
 
@@ -153,7 +262,12 @@ export function ProgressPage({ temporary, session, overall, home, resume, start,
   const [filters, setFilters] = useState(false)
   const [caseFilter, filterCase] = useState('')
   const [modeFilter, filterMode] = useState('')
-  const [limit, setLimit] = useState(4)
+  const [extra, setExtra] = useState(0)
+  const showActive =
+    active &&
+    (!caseFilter || caseFilter === active.caseId) &&
+    (!modeFilter || modeFilter === active.mode)
+  const limit = (showActive ? 2 : 3) + extra
   const done = countCases(session)
   const grouped = cases.map((c) => {
     const latest = results.findIndex((r) => r.caseId === c.image)
@@ -181,8 +295,8 @@ export function ProgressPage({ temporary, session, overall, home, resume, start,
           </div>
           <h1>Tu archivo de aprendizaje</h1>
           <p className="intro">
-            Consulta el estado de tus expedientes, revisa tus decisiones y repasa las lecciones de cada
-            caso.
+            Aquí encuentras el estado de tus expedientes, el historial de tus decisiones y las lecciones
+            que has incorporado.
           </p>
         </div>
         <div className="progress-summary">
@@ -201,7 +315,7 @@ export function ProgressPage({ temporary, session, overall, home, resume, start,
                 </span>
               </div>
               <div>
-                <Target />
+                <Bullseye />
                 <strong>{results.length}</strong>
                 {results.length === 1 ? 'intento' : 'intentos'}
               </div>
@@ -222,7 +336,7 @@ export function ProgressPage({ temporary, session, overall, home, resume, start,
             load={(data) => {
               filterCase('')
               filterMode('')
-              setLimit(4)
+              setExtra(0)
               load(data)
             }}
           />
@@ -245,18 +359,11 @@ export function ProgressPage({ temporary, session, overall, home, resume, start,
                 >
                   <span className="tab-no">EXP. {c.number}</span>
                   <span className="drawer-sheet">
-                    <Photograph id={c.image} />
+                    <span className={'record-photo ' + c.image} aria-hidden="true" />
                     <b>Caso {c.number}</b>
-                    <strong>{c.name}</strong>
+                    <strong>{topics[c.image].name}</strong>
                     <span className="stamp">{state}</span>
-                    <small>
-                      {c.current
-                        ? active?.mode
-                        : c.n
-                          ? attempts(c.n) + ' · ' + results[c.latest].mode
-                          : 'Abrir expediente'}{' '}
-                      <ArrowRight />
-                    </small>
+                    <small>N.° {topics[c.image].serial}</small>
                   </span>
                 </button>
               )
@@ -268,16 +375,18 @@ export function ProgressPage({ temporary, session, overall, home, resume, start,
             <h2 className="ruled">Historial de decisiones</h2>
             <button
               className="outline"
+              aria-label="Filtros"
               aria-expanded={filters}
               aria-controls="history-filters"
               onClick={() => setFilters(!filters)}
             >
               <SlidersHorizontal />
-              Filtros{caseFilter || modeFilter ? ' · ' + records.length : ''}
+              Filtros{caseFilter || modeFilter ? ' · ' + (records.length + (showActive ? 1 : 0)) : ''}
             </button>
           </div>
           <p className="intro">
-            Revisa tus intentos más recientes y descubre cómo cambió el resultado de tus decisiones.
+            Registro de tus decisiones más recientes. Revisa los resultados, refuerza aprendizajes y
+            vuelve a intentarlo si lo necesitas.
           </p>
           <div id="history-filters" hidden={!filters}>
             <select
@@ -285,7 +394,7 @@ export function ProgressPage({ temporary, session, overall, home, resume, start,
               value={caseFilter}
               onChange={(e) => {
                 filterCase(e.target.value)
-                setLimit(4)
+                setExtra(0)
               }}
             >
               <option value="">Todos los expedientes</option>
@@ -300,7 +409,7 @@ export function ProgressPage({ temporary, session, overall, home, resume, start,
               value={modeFilter}
               onChange={(e) => {
                 filterMode(e.target.value)
-                setLimit(4)
+                setExtra(0)
               }}
             >
               <option value="">Ambos modos</option>
@@ -310,61 +419,24 @@ export function ProgressPage({ temporary, session, overall, home, resume, start,
             </select>
           </div>
           <div className="history-papers" aria-live="polite">
-            {active &&
-              (!caseFilter || caseFilter === active.caseId) &&
-              (!modeFilter || modeFilter === active.mode) && (
-                <article className="record ongoing">
-                  <Photograph id={active.caseId} />
-                  <div className="record-copy">
-                    <h3>
-                      <span>Caso {caseInfo(active.caseId).number}</span> {caseInfo(active.caseId).name}
-                    </h3>
-                    <p>En curso · {active.mode}</p>
-                    <div>
-                      <Clock3 />
-                      {active.path.length
-                        ? 'Retoma el caso en la decisión ' + (active.path.length + 1) + '.'
-                        : 'Toma tu primera decisión.'}
-                    </div>
-                  </div>
-                  <button className="outline" onClick={resume}>
-                    Continuar <ArrowRight />
-                  </button>
-                </article>
-              )}
-            {records.slice(0, limit).map(({ r, index, order }) => {
-              const c = caseInfo(r.caseId)
-              return (
-                <article className="record completed" key={index}>
-                  <Photograph id={r.caseId} />
-                  <div className="record-copy">
-                    <h3>
-                      <span>Caso {c.number}</span> {c.name}
-                    </h3>
-                    <p>
-                      Intento {order} · {r.mode}
-                    </p>
-                    <div>
-                      <CheckCircle2 />
-                      {outcome(r).title}
-                    </div>
-                  </div>
-                  <div className="record-link">
-                    <span>
-                      <CalendarDays />
-                      {r.finishedAt ? dateFormat.format(r.finishedAt) : 'Sesión anterior'}
-                    </span>
-                    <button className="outline" onClick={() => view(index)}>
-                      Ver resultado <ArrowRight />
-                    </button>
-                  </div>
-                  <small aria-hidden="true">
-                    REG. D-{String(results.length - index).padStart(4, '0')}
-                  </small>
-                </article>
-              )
-            })}
-            {!records.length && (
+            {showActive && (
+              <RecordSheet
+                game={active}
+                order={1 + results.filter((r) => r.caseId === active.caseId).length}
+                serial={results.length + 1}
+                onOpen={resume}
+              />
+            )}
+            {records.slice(0, limit).map(({ r, index, order }) => (
+              <RecordSheet
+                key={index}
+                game={r}
+                order={order}
+                serial={results.length - index}
+                onOpen={() => view(index)}
+              />
+            ))}
+            {!records.length && !showActive && (
               <div className="paper-note">
                 {caseFilter || modeFilter ? (
                   <>
@@ -397,7 +469,7 @@ export function ProgressPage({ temporary, session, overall, home, resume, start,
             )}
           </div>
           {records.length > limit && (
-            <button className="outline more" onClick={() => setLimit(limit + 4)}>
+            <button className="outline more" onClick={() => setExtra(extra + 3)}>
               Ver más intentos
             </button>
           )}
@@ -411,37 +483,35 @@ export function ProgressPage({ temporary, session, overall, home, resume, start,
                 <br />
                 del caso
               </span>
-              {grouped
-                .filter((c) => c.n)
-                .map((c) => {
-                  const { icon: Icon, title } = topics[c.image]
-                  return (
-                    <button key={c.image} onClick={() => view(c.latest)} className="learning">
-                      <Icon />
-                      <b>{c.number}</b>
-                      <span>
-                        <strong>{title}</strong>
-                        {outcome(results[c.latest]).lesson}
-                      </span>
-                    </button>
-                  )
-                })}
-              {!done && (
-                <div className="learning first">
-                  <KeyRound />
-                  <span>
-                    <strong>Un lugar para repasar</strong>Al completar cada caso, podrás volver a su
-                    última lección y consultar las decisiones que tomaste.
-                  </span>
-                </div>
-              )}
-              <span className="folio" aria-hidden="true">
-                REG.　 0147-B
-                <br />
-                FOLIO　{number(done)}
-                <br />
-                ARCH.　 UMB
-              </span>
+              {grouped.map((c) => {
+                const { icon: Icon, title, intro } = topics[c.image]
+                const hasResult = c.latest >= 0
+                const note = hasResult ? outcome(results[c.latest]).lesson : intro
+                return (
+                  <button
+                    key={c.image}
+                    className="learning"
+                    title={
+                      hasResult
+                        ? 'Ver el último resultado'
+                        : c.current
+                          ? 'Continuar caso'
+                          : 'Abrir expediente'
+                    }
+                    onClick={
+                      hasResult ? () => view(c.latest) : c.current ? resume : () => start(c.image)
+                    }
+                  >
+                    <Icon />
+                    <b>{c.number}</b>
+                    <span>
+                      <strong>{title}</strong>
+                      {note}
+                    </span>
+                  </button>
+                )
+              })}
+              <span className="folio" aria-hidden="true" />
             </div>
           </div>
         </section>

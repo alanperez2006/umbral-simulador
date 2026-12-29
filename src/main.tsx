@@ -723,7 +723,13 @@ function App() {
   }
   function begin(mode: Mode, caseId: CaseId) {
     setPanel(undefined)
-    set({ ...session, active: { mode, path: [], caseId }, mode, page: 'game', viewing: undefined })
+    set({
+      ...session,
+      active: { mode, path: [], caseId, updatedAt: Date.now() },
+      mode,
+      page: 'game',
+      viewing: undefined,
+    })
   }
   function requestStart(mode: Mode, caseId: CaseId) {
     if (session.active) {
@@ -735,7 +741,7 @@ function App() {
     set(decide(session, index, Date.now()))
   }
   return (
-    <div className="app">
+    <div className={inProgress ? 'app archive-view' : 'app'}>
       <header>
         <button className="logo" onClick={home} aria-label="UMBRAL, ir al archivo">
           <i />

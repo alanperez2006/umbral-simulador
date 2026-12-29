@@ -33,3 +33,15 @@ test('Rechaza copias con rutas incompletas, expedientes desconocidos y partidas 
   assert.throws(() => parseBackup(JSON.stringify({ ...data, active: data.results[0] })))
   assert.throws(() => parseBackup(JSON.stringify({ ...data, schema: 'otro' })))
 })
+
+test('Recupera la fecha de la última decisión sin inventar una fecha en sesiones previas', () => {
+  const session = migrate(
+    JSON.stringify({ ...old, active: { caseId: 'acceso', mode: 'Práctica', path: [] } }),
+  )
+  assert.equal(session.active.updatedAt, undefined)
+  const updated = decide(session, 1, 123456)
+  assert.equal(parseBackup(serialize(updated)).active.updatedAt, 123456)
+  assert.throws(() =>
+    parseBackup(serialize({ ...updated, active: { ...updated.active, updatedAt: -1 } })),
+  )
+})

@@ -94,6 +94,45 @@ async function checkRoute(page, id, mode, key, title) {
   await page.getByRole('button', { name: 'Volver al archivo' }).click()
 }
 
+async function checkArchiveArt(page) {
+  const layout = await page.evaluate(() => {
+    const folders = [...document.querySelectorAll('.drawer')].map((folder) => {
+      const title = folder.querySelector('strong')
+      const text = document.createRange()
+      text.selectNodeContents(title)
+      const image = folder.querySelector('.record-photo').getBoundingClientRect()
+      const overlaps = [...text.getClientRects()].some(
+        (line) =>
+          line.top < image.bottom &&
+          line.bottom > image.top &&
+          line.right > image.left + image.width * 0.08 &&
+          line.left < image.right - image.width * 0.08,
+      )
+      return { serial: folder.querySelector('small').textContent, overlaps }
+    })
+    const wrapped = [...document.querySelectorAll('.completed .outline')].some((button) => {
+      const text = document.createRange()
+      text.selectNodeContents(button.firstChild)
+      return text.getClientRects().length > 1
+    })
+    return { folders, wrapped }
+  })
+  assert.deepEqual(
+    layout.folders.filter((item) => item.overlaps),
+    [],
+    'El título invade la foto',
+  )
+  assert.equal(new Set(layout.folders.map((item) => item.serial)).size, ids.length)
+  assert.equal(layout.wrapped, false, 'El texto de Ver resultado ocupa varias líneas')
+  for (const record of await page.locator('.record').all()) {
+    const serial = await record.locator('small span').first().innerText()
+    assert.ok(
+      layout.folders.some((item) => item.serial.endsWith(serial.slice(5))),
+      serial,
+    )
+  }
+}
+
 async function checkSession(page) {
   const click = (name) => page.getByRole('button', { name, exact: true }).click()
   await page.reload()
@@ -106,6 +145,10 @@ async function checkSession(page) {
   await click('Mi progreso')
   await checkLayout(page)
   assert.equal(await page.locator('.learning').count(), ids.length)
+  await checkArchiveArt(page)
+  await click('Ver más intentos')
+  assert.equal(await page.locator('.record').count(), 6)
+  assert.equal(await page.locator('.ongoing time').count(), 1)
   assert.equal(await page.locator('.ongoing').count(), 1)
   assert.equal(await page.locator('.ring strong').textContent(), '100 %')
   const total = Object.values(expected).reduce((sum, routes) => sum + Object.keys(routes).length, 0) * 2
@@ -219,6 +262,11 @@ async function run(width) {
   await page.goto(url)
   await page.waitForSelector('.file')
   await page.evaluate(() => document.fonts.ready.then(() => true))
+  await page.getByRole('button', { name: 'Mi progreso', exact: true }).click()
+  await checkLayout(page)
+  assert.equal(await page.locator('.record').count(), 0)
+  assert.equal(await page.locator('.drawer .stamp').count(), ids.length)
+  await page.getByRole('button', { name: 'Casos', exact: true }).click()
   assert.deepEqual(
     await page.locator('.file').evaluateAll((cards) => cards.map((c) => c.dataset.photo).sort()),
     [...ids].sort(),
