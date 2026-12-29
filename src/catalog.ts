@@ -12,16 +12,18 @@ export const photo = (name: string) => photosByPath['./archivo/' + name + '.webp
 export const cases = [
   {
     name: title,
+    shortTitle: 'Control de acceso',
     subtitle: 'Solicitud de acceso temporal',
     image: 'acceso',
     category: 'Ciberseguridad',
     level: 'Media',
     time: 10,
     text: 'Operaciones solicita un acceso urgente. El perfil incluye permisos adicionales. ¿Cómo tramitas el pedido?',
-    tags: 'Accesos · Privilegios · Vigencia',
+    tags: 'Accesos · Privilegios · Exposición',
   },
   {
     name: 'Una actualización pendiente',
+    shortTitle: 'Correo sospechoso',
     subtitle: 'Solicitud de actualización de credenciales',
     image: 'correo',
     category: 'Ciberseguridad',
@@ -32,13 +34,14 @@ export const cases = [
   },
   {
     name: 'El control que no llegó al cierre',
+    shortTitle: 'Control de pagos',
     subtitle: 'Revisión semanal de pagos',
     image: 'control',
     category: 'Riesgo operacional',
     level: 'Alta',
     time: 12,
     text: 'Falta la constancia de la revisión semanal de pagos. ¿Qué incluyes en el informe de cierre?',
-    tags: 'Pagos · Evidencia · Impacto',
+    tags: 'Controles · Evidencia · Impacto',
   },
 ] as const
 export function caseInfo(id: CaseId) {

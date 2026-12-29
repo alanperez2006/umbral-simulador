@@ -2,7 +2,6 @@ import { StrictMode, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowRight,
-  BookOpen,
   ChartNoAxesColumnIncreasing as Level,
   Check,
   Square,
@@ -68,7 +67,7 @@ function phasesFor(scene: Scene) {
 
 function SessionProgress({ game, overall, open }: { game?: Game; overall: number; open: () => void }) {
   const current = resolveRoute(game?.path ?? [], game?.caseId).current
-  const label = game ? 'Progreso del caso' : 'Progreso general'
+  const label = game ? 'Progreso del caso' : 'Progreso del programa'
   const percent = !game
     ? overall
     : typeof current === 'string'
@@ -109,7 +108,7 @@ function Catalog({
   const [query, setQuery] = useState('')
   const filters = ['Todos los casos', 'Ciberseguridad', 'Riesgo operacional', 'Completados']
   const matches = cases.filter((c) =>
-    normalize([c.name, c.subtitle, c.text, c.category, c.tags].join(' ')).includes(
+    normalize([c.shortTitle, c.name, c.subtitle, c.text, c.category, c.tags].join(' ')).includes(
       normalize(query.trim()),
     ),
   )
@@ -137,7 +136,7 @@ function Catalog({
             </button>
           ))}
           <p aria-live="polite">
-            <strong>Elige un modo</strong>
+            <strong>Elige un modo:</strong>
             {session.mode === 'Aprendizaje'
               ? 'Consulta pistas y conceptos clave mientras decides.'
               : 'Decide sin ayudas y revisa tu análisis al final.'}
@@ -178,7 +177,7 @@ function Catalog({
                 <span className="print">
                   <img className="photo" src={photo(c.image)} alt="" />
                 </span>
-                <h3>{c.name}</h3>
+                <h3>{c.shortTitle}</h3>
                 <p>{c.text}</p>
                 <span className="stamp">{c.tags}</span>
               </div>
@@ -334,7 +333,7 @@ function Help({ scene }: { scene: Scene }) {
       </details>
       <details>
         <summary>
-          <BookOpen />
+          <Layers />
           <span>
             Conceptos clave<small>Revisa los conceptos relacionados.</small>
           </span>{' '}
@@ -402,7 +401,7 @@ function Dossier({
             <span className="label">{step.source}</span>
             <span className="ruled">Caso {caseInfo(caseId).number}</span>
           </div>
-          <div className="message">
+          <div className="message" data-photo={photos[scene]}>
             <img className="photo" alt="" src={photo(photos[scene])} />
             <div>
               <p className="intro">{step.message}</p>
@@ -543,7 +542,7 @@ function Dossier({
                 </span>
               </li>
               <li>
-                <Folder />
+                <Layers />
                 <span>
                   <b>Sistema</b> Gestión de clientes
                 </span>

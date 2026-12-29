@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
-import { caseSteps, resolveRoute } from '../src/case.ts'
+import { caseSteps, resolveRoute, title as accessTitle } from '../src/case.ts'
 import { expected } from './check-routes.mjs'
 
 const ids = Object.keys(caseSteps)
+const caseTitles = {
+  acceso: accessTitle,
+  correo: 'Una actualización pendiente',
+  control: 'El control que no llegó al cierre',
+}
 const url = new URL('../dist-offline/index.html', import.meta.url).href
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH })
 
@@ -44,7 +49,7 @@ const dossierStates = {
 async function checkRoute(page, id, mode, key, title) {
   const { entries, current } = resolveRoute(Array.from(key, Number), id)
   const card = page.locator('.file[data-photo="' + id + '"]')
-  const name = await card.locator('h3').innerText()
+  const name = caseTitles[id]
   const number = await card.locator('.ruled').textContent()
   await card.locator('button').click()
   assert.equal(await page.locator('h1').innerText(), name)

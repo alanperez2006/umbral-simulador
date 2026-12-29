@@ -126,7 +126,7 @@
 .progress-cover h1 {
   font-size: 2.778rem;
   line-height: 1.1;
-  transform: scaleX(0.834);
+  transform: scaleX(0.86);
   transform-origin: left;
   white-space: nowrap;
   letter-spacing: -0.051em;
@@ -504,6 +504,7 @@
   width: 46%;
   height: 7.5rem;
   transform: rotate(3deg);
+  filter: drop-shadow(1px 2px 2px #3b26184d);
 }
 .history {
   grid-column: 2;
@@ -615,6 +616,9 @@
   gap: 0.8333rem;
   align-items: start;
   padding: 0.7222rem 0.8889rem 1.833rem 0.5rem;
+  background:
+    linear-gradient(96deg, transparent 12%, #fff7e445 35%, transparent 83%),
+    var(--paper);
   transition: transform 0.18s;
 }
 .record:before {
@@ -630,8 +634,10 @@
 .record:after {
   right: 0;
   top: 0;
-  border-top: 1.222rem solid #bb976c75;
-  border-left: 1.333rem solid transparent;
+  width: 1.333rem;
+  height: 1.222rem;
+  background: linear-gradient(218deg, #aa825f5e 48%, #9a6e416e 50%, #f4e4cf 55%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
   border-radius: 0 0.2778rem 0 0;
 }
 .record:nth-child(3n + 2) h3:after {

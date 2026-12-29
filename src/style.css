@@ -7,7 +7,7 @@
   --rule: #75452263;
   --grain: url('./archivo/papel.webp');
   --paper: linear-gradient(#fff9f03d, #fff6e841), var(--grain);
-  --leather: linear-gradient(125deg, #6a0418f5, #851125ed 45%, #580016f8), var(--grain);
+  --leather: linear-gradient(128deg, #690d1fe8, #771426f5 48%, #510817fa), var(--grain);
   --edge: clamp(20px, 3.8vw, 68px);
   --head: clamp(60px, 4.1vw, 78px);
   font-family: 'Source Serif 4', Georgia, serif;
@@ -347,7 +347,7 @@ small {
     serif;
 }
 .catalog {
-  padding: 0 var(--edge) 2rem;
+  padding: 0 var(--edge) 1.1rem;
   border-top: 1px solid #7545221f;
 }
 .catalogTitle {
@@ -393,7 +393,7 @@ small {
   font-size: 0.91rem;
   border: 1px solid #a576475c;
   border-bottom: 0;
-  font-weight: 600;
+  font-weight: 400;
 }
 .tabs button[aria-pressed='false'] {
   background: linear-gradient(#d6ab705c, #bc864736), var(--grain);
@@ -428,9 +428,9 @@ dialog {
 .files {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
+  gap: 1.12rem;
   margin-inline: -2.6vw;
-  padding: 0.6rem 1.25rem 1rem;
+  padding: 0.65rem 0.65rem 0.78rem 1.25rem;
 }
 .file {
   container-type: inline-size;
@@ -465,7 +465,7 @@ dialog {
   letter-spacing: 0.12em;
 }
 .summary {
-  padding: 0.72rem 0;
+  padding: 0.68rem 0 0.58rem;
   flex: 1;
 }
 .photo {
@@ -475,12 +475,12 @@ dialog {
 }
 .summary .print {
   float: right;
-  width: 38%;
-  margin: -0.56rem -0.95rem 0 0.27rem;
+  width: 39.5%;
+  margin: -0.64rem -0.97rem 0 0.38rem;
   filter: drop-shadow(1px 3px 2px #42240326);
 }
 .summary h3 {
-  font-size: clamp(22px, 1.92vw, 37px);
+  font-size: clamp(22px, 2.17vw, 41px);
   margin-bottom: 0.5rem;
 }
 .summary p {
@@ -1213,15 +1213,24 @@ dialog::backdrop {
     padding: 0.4rem;
   }
   .message {
-    display: block;
-    padding: 0.9rem 0;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+    gap: 0.65rem;
+    padding: 0.8rem 0;
   }
-  .message img {
-    display: none;
+  .message > div {
+    display: contents;
+  }
+  .message .intro {
+    grid-column: 1/-1;
+    grid-row: 1;
   }
   .fact {
-    padding: 0.7rem;
-    gap: 0.6rem;
+    margin-top: 0;
+    padding: 0.48rem 0.55rem;
+    gap: 0.4rem;
+  }
+  .fact svg {
+    font-size: 1.25rem;
   }
   .rowline {
     font-size: 0.68rem;
@@ -1307,9 +1316,11 @@ dialog::backdrop {
   .tabs button {
     font-size: 0.79rem;
   }
-  .tabs svg,
-  .meta > span svg,
-  .rowline .ruled {
+  .tabs svg {
+    width: 0.9em;
+    height: 0.9em;
+  }
+  .meta > span:not(.badge) svg {
     display: none;
   }
   .modes button {
@@ -1319,8 +1330,9 @@ dialog::backdrop {
     gap: 0.43rem;
     font-size: 0.83rem;
   }
-  .steps span {
-    display: none;
+  .steps li {
+    font-size: 0.79rem;
+    gap: 0.2rem;
   }
   .hero h1,
   .hero.cierre h1 {
@@ -1474,22 +1486,25 @@ dialog::backdrop {
   box-shadow: 0 3px 4px #3e1b0e39;
 }
 .file:before {
-  inset: 0.34rem -0.14rem -0.28rem -0.32rem;
+  inset: 0.18rem -0.2rem -0.42rem -0.55rem;
   background: var(--paper);
-  transform: rotate(-0.7deg);
+  transform: rotate(-0.65deg);
   border-color: #c3a57a;
-}
-
-.file:before {
   box-shadow: -2px 2px 4px #44221135;
   clip-path: polygon(
     0 0,
-    0.29rem 0,
-    0.29rem calc(100% - 0.26rem),
-    100% calc(100% - 0.26rem),
+    0.5rem 0,
+    0.5rem calc(100% - 0.38rem),
+    100% calc(100% - 0.38rem),
     100% 100%,
     0 100%
   );
+}
+.file:nth-child(2):before {
+  transform: rotate(0.2deg);
+}
+.file:nth-child(3):before {
+  transform: rotate(-0.37deg);
 }
 .files:before,
 .results > section.stack:after {
@@ -1500,6 +1515,7 @@ dialog::backdrop {
 .results > section.stack:before {
   transform: rotate(1.3deg);
   inset: -0.85rem 1.2rem -0.55rem 0.6rem;
+  clip-path: polygon(0 0, 61% 0, 65% 0.58rem, 100% 0.58rem, 100% 100%, 0 100%);
 }
 .document:after {
   inset: 0.36rem 0.4rem 0.35rem -0.57rem;
@@ -1514,21 +1530,16 @@ aside.stack:after {
   transform: rotate(-1.65deg);
 }
 .lesson:after {
-  inset: -1.56rem 1.15rem auto auto;
+  inset: -1.79rem 0.72rem auto auto;
   z-index: 1;
-  width: 0.85rem;
-  height: 3.18rem;
-  border-radius: 1rem;
-  transform: rotate(20deg);
-  background: none;
-  border: 3px solid #c19259;
-  box-shadow:
-    inset 1px 1px 1px #341704,
-    0 0 0 1px #61411c,
-    1px 2px 3px #3b1e0b82;
-  border-left-color: #ffe4a8;
-  border-top-color: #f8dda2;
-  border-right-color: #955d26;
+  width: 2.33rem;
+  height: 3.72rem;
+  border: 0;
+  border-radius: 0;
+  background: url('./archivo/clip.webp') center/100% 100% no-repeat;
+  clip-path: polygon(0 84%, 55% 2%, 98% 7%, 97% 27%, 42% 100%, 12% 96%);
+  box-shadow: none;
+  transform: none;
 }
 .sheet {
   box-shadow:
@@ -1539,9 +1550,14 @@ aside.stack:after {
   object-fit: contain;
 }
 
-.message .photo {
+.message[data-photo='credencial'] .photo {
   clip-path: polygon(0.6% 13%, 89% 0, 94% 88%, 6% 99%);
-  transform: scale(1.05);
+}
+.message[data-photo='correo'] .photo {
+  clip-path: polygon(5% 6%, 98% 12%, 91% 99%, 0 91%);
+}
+.message[data-photo='control'] .photo {
+  clip-path: polygon(10% 4%, 99% 14%, 88% 99%, 0 88%);
 }
 .entry .photo {
   clip-path: polygon(2% 5%, 93% 0, 98% 95%, 6% 100%);
@@ -1717,6 +1733,13 @@ aside.stack:after {
   }
 }
 @media (min-width: 1001px) {
+  .catalogTitle h2 {
+    font-size: min(3vw, 57px);
+  }
+  .catalogTitle .search {
+    width: 16.5rem;
+    margin-right: -1.35vw;
+  }
   .hero.portada {
     padding-left: 4.3%;
     min-height: min(20.8vw, 395px);
@@ -1840,7 +1863,7 @@ aside.stack:after {
   .steps li:nth-child(2) {
     width: 20%;
   }
-  .steps li:first-child {
+  .steps [aria-current] {
     font-weight: 700;
   }
   .steps {
@@ -1891,6 +1914,19 @@ aside.stack:after {
   }
   .controls {
     margin-bottom: 0.35rem;
+  }
+}
+@media (min-width: 1351px) {
+  .summary .print {
+    width: 41%;
+  }
+  .summary h3 {
+    font-size: min(2.05vw, 39px);
+    letter-spacing: -0.062em;
+    white-space: nowrap;
+  }
+  .summary .stamp {
+    letter-spacing: 0.13em;
   }
 }
 @media (min-width: 1351px) and (max-width: 1510px) {
@@ -2080,11 +2116,13 @@ aside.stack:after {
     min-height: 42px;
   }
   .session .meter {
-    grid-template-columns: min(22vw, 130px) 3.15em;
+    width: clamp(7.75rem, 34vw, 10.5rem);
+    grid-template-columns: minmax(0, 1fr) 2.5rem;
     gap: 0.12rem 0.35rem;
   }
   .meter > span:first-child {
-    font-size: 1em;
+    font-size: 0.9em;
+    white-space: nowrap;
   }
   .logo {
     font-size: clamp(24px, 7.6vw, 32px);
@@ -2150,6 +2188,13 @@ aside.stack:after {
   }
   .summary .print {
     margin-top: -0.32rem;
+    margin-right: -0.5rem;
+  }
+  .catalogTitle .eyebrow {
+    display: block;
+    padding: 0;
+    border: none;
+    letter-spacing: 0.11em;
   }
   .file .summary h3 {
     text-wrap: pretty;
@@ -2158,9 +2203,9 @@ aside.stack:after {
     inset-block: 4rem 2rem;
   }
   .lesson:after {
-    height: 2.25rem;
-    width: 0.62rem;
-    top: -0.75rem;
+    height: 2.65rem;
+    width: 1.67rem;
+    top: -1.05rem;
   }
   .lesson .sheet {
     padding-right: 1.55rem;
