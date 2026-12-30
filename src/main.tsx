@@ -25,11 +25,11 @@ import {
 } from 'lucide-react'
 import {
   type Mode,
-  type Entry,
+  type Choice,
+  type Step,
   type Scene,
   type Outcome,
   type CaseId,
-  resolveRoute,
   allSteps,
   steps,
 } from './case.ts'
@@ -47,6 +47,7 @@ import {
   modes,
   parseBackup,
   restore,
+  resolveGame,
   serialize,
   storageKey,
   type Session,
@@ -54,6 +55,12 @@ import {
 } from './progress.ts'
 import { ProgressPage } from './ProgressPage.tsx'
 import './progress.css'
+import './investigaciones.css'
+import { investigationEdition } from './investigaciones/index.ts'
+import type { InvestigationStep } from './investigaciones/model.ts'
+
+type GameRoute = ReturnType<typeof resolveGame>
+type GameEntries = GameRoute['entries']
 
 function phasesFor(scene: Scene) {
   if (scene === 'rectificacion') return ['Cierre', 'Corrección']
@@ -65,14 +72,8 @@ function phasesFor(scene: Scene) {
   return scene === 'seguimiento' ? ['Solicitud', 'Seguimiento'] : ['Solicitud', 'Alcance', 'Condiciones']
 }
 
-function SessionProgress({ game, overall, open }: { game?: Game; overall: number; open: () => void }) {
-  const current = resolveRoute(game?.path ?? [], game?.caseId).current
+function SessionProgress({ game, percent, open }: { game?: Game; percent: number; open: () => void }) {
   const label = game ? 'Progreso del caso' : 'Progreso del programa'
-  const percent = !game
-    ? overall
-    : typeof current === 'string'
-      ? Math.round((100 * (game?.path.length ?? 0)) / phasesFor(current).length)
-      : 100
   return (
     <button className="session" onClick={open} aria-label={`${label}, ${percent} %. Abrir Mi progreso`}>
       <span className="meter">
@@ -316,8 +317,7 @@ function CaseHeader({
   )
 }
 
-function Help({ scene }: { scene: Scene }) {
-  const step = allSteps[scene]
+function Help({ step }: { step: Pick<Step, 'hint' | 'concept'> }) {
   return (
     <div className="help">
       <h2 className="eyebrow">Aprendizaje (opcional)</h2>
@@ -419,32 +419,12 @@ function Dossier({
               </p>
             </div>
           </div>
-          {mode === 'Aprendizaje' && <Help scene={scene} />}
+          {mode === 'Aprendizaje' && <Help step={step} />}
           <div className="rowline decision">
             <span className="eyebrow">Tu decisión</span>
             <em>{step.question}</em>
           </div>
-          <div className="options">
-            {step.choices.map((choice, i) => {
-              const Icon =
-                scene === 'solicitud' ? [CheckSquare, Square, SquareX][i] : [FileText, Clock3, Layers][i]
-              return (
-                <button key={choice.action} className="option" onClick={() => choose(i)}>
-                  <span className="action">
-                    <span className="icon">
-                      <Icon />
-                      {scene === 'solicitud' && i === 1 && <b aria-hidden="true">?</b>}
-                    </span>
-                    {choice.action}
-                  </span>
-                  <span className="detail">{choice.detail}</span>
-                  <span className="wine">
-                    Elegir esta decisión <ArrowRight />
-                  </span>
-                </button>
-              )
-            })}
-          </div>
+          <DecisionOptions choices={step.choices} choose={choose} access={scene === 'solicitud'} />
         </div>
       </section>
       <aside className="stack">
@@ -562,7 +542,130 @@ function Dossier({
               </li>
             </ul>
           )}
-          {mode === 'Aprendizaje' && <Help scene={scene} />}
+          {mode === 'Aprendizaje' && <Help step={step} />}
+        </div>
+      </aside>
+    </div>
+  )
+}
+
+function DecisionOptions({
+  choices,
+  choose,
+  access = false,
+}: {
+  choices: Pick<Choice, 'action' | 'detail'>[]
+  choose: (i: number) => void
+  access?: boolean
+}) {
+  return (
+    <div className="options">
+      {choices.map((choice, i) => {
+        const Icon = access ? [CheckSquare, Square, SquareX][i] : [FileText, Clock3, Layers][i]
+        return (
+          <button key={choice.action} className="option" onClick={() => choose(i)}>
+            <span className="action">
+              <span className="icon">
+                <Icon />
+                {access && i === 1 && <b aria-hidden="true">?</b>}
+              </span>
+              {choice.action}
+            </span>
+            <span className="detail">{choice.detail}</span>
+            <span className="wine">
+              Elegir esta decisión <ArrowRight />
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function InvestigationDossier({
+  step,
+  phases,
+  position,
+  entries,
+  mode,
+  caseId,
+  choose,
+}: {
+  step: InvestigationStep
+  phases: readonly string[]
+  position: number
+  entries: GameEntries
+  mode: Mode
+  caseId: CaseId
+  choose: (i: number) => void
+}) {
+  return (
+    <div className="dossier investigation">
+      <ol className="steps" aria-label="Etapas del caso">
+        {phases.map((phase, index) => (
+          <li key={phase} aria-current={index === position ? 'step' : undefined} data-complete={index < position}>
+            <span>{index + 1}</span>
+            {phase}
+          </li>
+        ))}
+      </ol>
+      <section className="stack document">
+        <div className="sheet">
+          <div className="rowline eyebrow">
+            <span className="label">{step.source}</span>
+            <span className="ruled">Caso {caseInfo(caseId).number}</span>
+          </div>
+          <div className="message" data-photo={step.photo}>
+            <img className="photo" alt="" src={photo(step.photo)} />
+            <p className="intro">{step.message}</p>
+          </div>
+          <section className="evidence" aria-label="Evidencias de la etapa">
+            <h2 className="eyebrow">Evidencias de la etapa</h2>
+            <div className="evidence-docs">
+              {step.evidence.map((document) => (
+                <details key={document.title}>
+                  <summary>
+                    <FileText aria-hidden="true" />
+                    <span>{document.title}<small>{document.source}</small></span>
+                    <ArrowRight aria-hidden="true" />
+                  </summary>
+                  <p>{document.text}</p>
+                </details>
+              ))}
+            </div>
+          </section>
+          {mode === 'Aprendizaje' && <Help step={step} />}
+          <div className="rowline decision">
+            <span className="eyebrow">Tu decisión</span>
+            <em>{step.question}</em>
+          </div>
+          <DecisionOptions choices={step.choices} choose={choose} />
+        </div>
+      </section>
+      <aside className="stack">
+        <div className="sheet">
+          <h2 className="eyebrow">Dossier del caso</h2>
+          <ul className="facts">
+            {step.facts.map(([label, value]) => (
+              <li key={label}>
+                <FileText aria-hidden="true" />
+                <span><b>{label}</b> {value}</span>
+              </li>
+            ))}
+          </ul>
+          {entries.length > 0 && (
+            <details className="trail">
+              <summary><Clock3 aria-hidden="true" /> Decisiones anteriores</summary>
+              <ol>
+                {entries.map((entry) => (
+                  <li key={entry.step.phase}>
+                    <b>{entry.step.phase}</b> {entry.choice.recap}
+                  </li>
+                ))}
+              </ol>
+            </details>
+          )}
+          {mode === 'Aprendizaje' && <Help step={step} />}
         </div>
       </aside>
     </div>
@@ -576,14 +679,14 @@ function Results({
   back,
   home,
 }: {
-  entries: Entry[]
+  entries: GameEntries
   result: Outcome
   replay: () => void
   back?: () => void
   home: () => void
 }) {
   return (
-    <div className="results">
+    <div className={entries.some(({ choice }) => 'impact' in choice) ? 'results investigation-results' : 'results'}>
       <section className="stack">
         <div className="sheet">
           <div className="recap-title">
@@ -591,9 +694,15 @@ function Results({
             <span className="eyebrow">Las decisiones que tomaste, en orden</span>
           </div>
           {entries.map(({ scene, step, choice }, i) => (
-            <div className="entry" key={choice.action}>
+            <div className="entry" key={step.phase}>
               <img
-                src={photo(scene in steps ? ['solicitud', 'alcance', 'condiciones'][i] : photos[scene])}
+                src={photo(
+                  typeof scene === 'number' && 'photo' in step
+                    ? step.photo
+                    : typeof scene === 'string' && scene in steps
+                      ? ['solicitud', 'alcance', 'condiciones'][i]
+                      : photos[scene as Scene],
+                )}
                 className="photo"
                 alt=""
               />
@@ -601,6 +710,7 @@ function Results({
                 <span>0{i + 1}</span>
                 <h3>{step.phase}</h3>
                 <p>{choice.recap}</p>
+                {'impact' in choice && <p className="impact">{choice.impact}</p>}
               </div>
             </div>
           ))}
@@ -644,8 +754,12 @@ function App() {
   const overall = Math.round((100 * countCases(session)) / cases.length)
   const game =
     session.page === 'game' ? (viewedResult ?? session.active ?? session.results[0]) : undefined
-  const route = resolveRoute(game?.path ?? [], game?.caseId)
-  const result = typeof route.current === 'string' ? undefined : route.current
+  const route = game && resolveGame(game)
+  const scene = typeof route?.current === 'string' ? route.current : undefined
+  const result = typeof route?.current === 'object' ? route.current : undefined
+  const investigation = route && 'investigation' in route ? route.investigation : undefined
+  const phases = investigation?.phases ?? (scene ? phasesFor(scene) : [])
+  const percent = !game ? overall : result ? 100 : Math.round((100 * game.path.length) / phases.length)
   const page = inProgress
     ? 'Mi progreso'
     : game
@@ -724,7 +838,7 @@ function App() {
     setPanel(undefined)
     set({
       ...session,
-      active: { mode, path: [], caseId, updatedAt: Date.now() },
+      active: { mode, path: [], caseId, edition: investigationEdition, updatedAt: Date.now() },
       mode,
       page: 'game',
       viewing: undefined,
@@ -763,7 +877,7 @@ function App() {
             Mi progreso
           </button>
         </nav>
-        <SessionProgress game={game} overall={overall} open={progress} />
+        <SessionProgress game={game} percent={percent} open={progress} />
       </header>
       <main tabIndex={-1}>
         {temporary && (
@@ -782,7 +896,7 @@ function App() {
             view={(index) => set({ ...session, page: 'game', viewing: index })}
             load={(data) => set({ ...data, page: 'progress' })}
           />
-        ) : !game ? (
+        ) : !game || !route ? (
           <Catalog
             session={session}
             start={(id) => requestStart(session.mode, id)}
@@ -792,23 +906,26 @@ function App() {
         ) : (
           <>
             <CaseHeader home={home} mode={game.mode} result={result} caseId={game.caseId} />
-            {typeof route.current === 'string' ? (
-              <Dossier
+            {investigation ? (
+              <InvestigationDossier
+                key={investigation.position}
+                {...investigation}
                 caseId={game.caseId}
-                key={route.current}
-                scene={route.current}
+                entries={route.entries}
                 mode={game.mode}
                 choose={choose}
               />
-            ) : (
+            ) : scene ? (
+              <Dossier caseId={game.caseId} key={scene} scene={scene} mode={game.mode} choose={choose} />
+            ) : result ? (
               <Results
                 entries={route.entries}
-                result={route.current}
+                result={result}
                 replay={() => requestStart(game.mode, game.caseId)}
                 back={viewedResult ? progress : undefined}
                 home={home}
               />
-            )}
+            ) : null}
           </>
         )}
       </main>
@@ -833,8 +950,8 @@ function App() {
                 conceptos. En <b>Práctica</b> decides sin esas ayudas.
               </p>
               <p>
-                Lee cada mensaje y elige una acción. Tu decisión cambia el siguiente paso y puede cerrar
-                el caso antes de llegar a la tercera etapa.
+                Abre los documentos de cada etapa y contrasta lo que dicen antes de elegir una acción.
+                Tus decisiones cambian lo que encuentras después y las observaciones del informe final.
               </p>
               <p>
                 Al final podrás revisar tu recorrido y probar otra estrategia. Los casos y las

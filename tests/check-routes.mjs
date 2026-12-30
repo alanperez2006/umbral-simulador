@@ -82,3 +82,25 @@ export function checkRoutes(caseId, steps) {
   assert.deepEqual(endings, expected[caseId])
   assert.equal(new Set(Object.values(endings)).size, Object.keys(endings).length)
 }
+
+// Cada columna se comprueba en el navegador en los dos modos.
+export const investigationPaths = {
+  acceso: {
+    '00000': 'Control del acceso verificado',
+    '11111': 'Cierre registrado con observaciones pendientes',
+    '22222': 'Divulgación atribuida sin evidencia',
+    '01010': 'Incidencia documentada con acciones pendientes',
+  },
+  correo: {
+    '00000': 'Cuenta contenida y pago protegido',
+    '11111': 'Impacto financiero comunicado sin confirmar',
+    '22222': 'Incidente cerrado con evidencia pendiente',
+    '02100': 'Incidente delimitado con seguimiento abierto',
+  },
+  control: {
+    '00000': 'Alertas delimitadas y control reanudado',
+    '11111': 'Revisión tardía cerrada antes de conciliar',
+    '22222': 'Fecha y pérdida registradas sin sustento',
+    '01200': 'Incidencia en seguimiento con acciones pendientes',
+  },
+}

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
-import { caseSteps, resolveRoute, title as accessTitle } from '../src/case.ts'
-import { expected } from './check-routes.mjs'
+import { caseSteps, title as accessTitle } from '../src/case.ts'
+import { resolveInvestigation } from '../src/investigaciones/index.ts'
+import { investigationPaths } from './check-routes.mjs'
 
 const ids = Object.keys(caseSteps)
 const caseTitles = {
@@ -15,7 +16,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 async function checkLayout(page) {
   const overflow = await page.evaluate(() => {
     const items = document.querySelectorAll(
-      'header button, .file button, .steps li, .action, .option, .intro, .facts li, .controls button, .entry p, .headingResult, .help summary, details p, .score-sheet button, .record button, .drawer-sheet strong, .learning, .backups button, .progress-page h1',
+      'header button, .file button, .steps li, .action, .option, .intro, .facts li, .controls button, .entry p, .evidence summary, .headingResult, .help summary, details[open] p, .score-sheet button, .record button, .drawer-sheet strong, .learning, .backups button, .progress-page h1',
     )
     return [...items]
       .filter((el) => {
@@ -30,32 +31,17 @@ async function checkLayout(page) {
   assert.deepEqual(overflow, [], 'Texto o controles fuera de pantalla: ' + overflow.join(', '))
 }
 
-const dossierStates = {
-  solicitud: 'Pendiente',
-  seguimiento: 'Perfil activo sin autorización',
-  limitado: 'Solo consulta aprobada',
-  amplio: 'Excepción pendiente',
-  alcance: 'Pendiente',
-  cierre: 'Sin constancia',
-  rectificacion: 'Omitida al cierre',
-  omision: 'Omitida al cierre',
-  hallazgos: 'Tres alertas por validar',
-  mensaje: 'Origen sin verificar',
-  pagina: 'Enlace abierto sin ingresar datos',
-  datos: 'Envío simulado de datos',
-  confirmacion: 'Proveedor consultado y reporte recibido',
-}
-
-async function checkRoute(page, id, mode, key, title) {
-  const { entries, current } = resolveRoute(Array.from(key, Number), id)
+async function checkRoute(page, id, mode, key, title, inspectEvidence) {
+  const { entries, current } = resolveInvestigation(Array.from(key, Number), id)
   const card = page.locator('.file[data-photo="' + id + '"]')
   const name = caseTitles[id]
   const number = await card.locator('.ruled').textContent()
   await card.locator('button').click()
   assert.equal(await page.locator('h1').innerText(), name)
   assert.equal(await page.locator('.badge').innerText(), mode)
-  for (const [i, { scene, step, choice }] of entries.entries()) {
+  for (const [i, { step, choice }] of entries.entries()) {
     const phases = page.locator('.steps li')
+    assert.equal(await phases.count(), 5)
     assert.equal(await page.locator('.steps [aria-current]').textContent(), String(i + 1) + step.phase)
     assert.equal(
       await page.locator('.meter > span:last-child').innerText(),
@@ -63,14 +49,27 @@ async function checkRoute(page, id, mode, key, title) {
     )
     assert.equal(await page.locator('.crumb b').textContent(), number)
     assert.equal(await page.locator('.message .intro').textContent(), step.message)
-    assert.ok((await page.locator('.facts').textContent()).includes(dossierStates[scene]), scene)
+    const facts = await page.locator('.facts li').allTextContents()
+    assert.equal(facts.length, step.facts.length)
+    for (const [index, [label, value]] of step.facts.entries()) {
+      assert.ok(facts[index].includes(label) && facts[index].includes(value), label)
+    }
+    const docs = page.locator('.evidence details')
+    assert.equal(await docs.count(), step.evidence.length)
+    if (inspectEvidence) {
+      for (const [index, doc] of step.evidence.entries()) {
+        await docs.nth(index).locator('summary').click()
+        assert.equal(await docs.nth(index).locator('p').innerText(), doc.text)
+      }
+      await checkLayout(page)
+    }
     assert.equal(await page.locator('main input,main a').count(), 0)
     assert.equal(await page.locator('.option').count(), step.choices.length)
     const help = page.locator('.help:visible')
     if (mode === 'Aprendizaje') {
       assert.equal(await help.count(), 1)
       assert.equal(await help.locator('details[open]').count(), 0)
-      for (const [n, text] of [step.hint, step.concept.join('')].entries()) {
+      for (const [n, text] of (inspectEvidence ? [step.hint, step.concept.join('')] : []).entries()) {
         const summary = help.locator('summary').nth(n)
         await summary.click()
         assert.equal(await help.locator('details[open] p').textContent(), text)
@@ -87,9 +86,10 @@ async function checkRoute(page, id, mode, key, title) {
   assert.equal(await page.locator('.headingResult p').textContent(), title + ' · ' + mode)
   assert.equal(await page.locator('.meter > span:last-child').innerText(), '100 %')
   assert.deepEqual(
-    await page.locator('.entry p').allTextContents(),
+    await page.locator('.entry p:not(.impact)').allTextContents(),
     entries.map((e) => e.choice.recap),
   )
+  assert.deepEqual(await page.locator('.entry .impact').allTextContents(), entries.map((e) => e.choice.impact))
   assert.deepEqual(await page.locator('.analysis .intro').allTextContents(), [
     current.considered,
     current.review,
@@ -146,7 +146,7 @@ async function checkSession(page) {
   await page.locator('.file[data-photo="control"] button').click()
   await page.locator('.option').nth(1).click()
   await page.reload()
-  assert.equal(await page.locator('.steps [aria-current]').textContent(), '2Revisión')
+  assert.equal(await page.locator('.steps [aria-current]').textContent(), '2Cruce')
   await click('Mi progreso')
   await checkLayout(page)
   assert.equal(await page.locator('.learning').count(), ids.length)
@@ -156,7 +156,7 @@ async function checkSession(page) {
   assert.equal(await page.locator('.ongoing time').count(), 1)
   assert.equal(await page.locator('.ongoing').count(), 1)
   assert.equal(await page.locator('.ring strong').textContent(), '100 %')
-  const total = Object.values(expected).reduce((sum, routes) => sum + Object.keys(routes).length, 0) * 2
+  const total = Object.values(investigationPaths).reduce((sum, routes) => sum + Object.keys(routes).length, 0) * 2
   assert.equal(
     await page.locator('.score-sheet>div').last().locator('strong').textContent(),
     String(total),
@@ -166,18 +166,17 @@ async function checkSession(page) {
   assert.match(await page.locator('.headingResult h3').innerText(), /Un acceso para ayer/)
   await click('Repetir caso')
   await click('Continuar partida')
-  assert.equal(await page.locator('.steps [aria-current]').textContent(), '2Revisión')
+  assert.equal(await page.locator('.steps [aria-current]').textContent(), '2Cruce')
   await click('Casos')
   await page.getByRole('searchbox').fill('revision semanal')
   await click('Continuar')
-  await page.locator('.option').first().click()
-  await page.locator('.option').first().click()
+  for (let i = 0; i < 4; i++) await page.locator('.option').first().click()
   await click('Repetir caso')
   assert.equal(await page.locator('.steps [aria-current]').textContent(), '1Cierre')
   await click('Casos')
   await page.locator('.file[data-photo="correo"] button').click()
   await click('Empezar nueva partida')
-  assert.equal(await page.locator('.steps [aria-current]').textContent(), '1Mensaje')
+  assert.equal(await page.locator('.steps [aria-current]').textContent(), '1Correo')
   await page.evaluate(() => localStorage.removeItem('umbral.progreso.2'))
   await page.evaluate(() =>
     sessionStorage.setItem(
@@ -219,10 +218,9 @@ async function checkProgress(page) {
   await another.getByRole('button', { name: 'Mi progreso', exact: true }).click()
   assert.equal(await another.locator('.record.completed').count(), 2)
   await another.getByRole('button', { name: 'Continuar caso', exact: true }).click()
-  assert.equal(await another.locator('.steps [aria-current]').textContent(), '2Revisión')
+  assert.equal(await another.locator('.steps [aria-current]').textContent(), '2Cruce')
   await click('Continuar caso')
-  await page.locator('.option').first().click()
-  await page.locator('.option').first().click()
+  for (let i = 0; i < 4; i++) await page.locator('.option').first().click()
   await click('Mi progreso')
   assert.equal(await page.locator('.ring strong').innerText(), '100 %')
   await another.locator('.record.completed').nth(2).waitFor()
@@ -248,7 +246,7 @@ async function checkProgress(page) {
   assert.match(await page.locator('.headingResult p').textContent(), /Solicitud detenida/)
   await click('Volver a Mi progreso')
   await click('Continuar caso')
-  assert.equal(await page.locator('.steps [aria-current]').textContent(), '2Revisión')
+  assert.equal(await page.locator('.steps [aria-current]').textContent(), '2Cruce')
 }
 
 async function run(width) {
@@ -281,14 +279,14 @@ async function run(width) {
   for (const mode of ['Aprendizaje', 'Práctica']) {
     await page.getByRole('button', { name: mode, exact: true }).click()
     for (const id of ids) {
-      for (const [key, title] of Object.entries(expected[id])) {
+      for (const [key, title] of Object.entries(investigationPaths[id])) {
         try {
-          await checkRoute(page, id, mode, key, title)
+          await checkRoute(page, id, mode, key, title, key === '00000')
         } catch (err) {
           throw new Error([width, mode, id, key].join(' / '), { cause: err })
         }
       }
-      console.log(width, mode, id, Object.keys(expected[id]).length, 'rutas correctas')
+      console.log(width, mode, id, Object.keys(investigationPaths[id]).length, 'rutas correctas')
     }
     assert.equal(
       await page.locator('.tabs button').last().innerText(),

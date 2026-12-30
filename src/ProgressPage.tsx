@@ -12,12 +12,13 @@ import {
   Upload,
   X,
 } from 'lucide-react'
-import { resolveRoute, type CaseId } from './case.ts'
+import { type CaseId } from './case.ts'
 import { cases, caseInfo } from './catalog.ts'
 import {
   countCases,
   modes,
   parseBackup,
+  resolveGame,
   serialize,
   type Progress,
   type Session,
@@ -106,8 +107,8 @@ function recordDate(time: number) {
 const number = (i: number) => String(i).padStart(2, '0')
 const attempts = (n: number) => (n === 1 ? '1 intento' : n + ' intentos')
 function outcome(game: Attempt) {
-  const { current } = resolveRoute(game.path, game.caseId)
-  if (typeof current === 'string') throw Error('Intento sin terminar')
+  const { current } = resolveGame(game)
+  if (typeof current !== 'object') throw Error('Intento sin terminar')
   return current
 }
 function Backups({ session, load }: Pick<Props, 'session' | 'load'>) {
@@ -210,7 +211,7 @@ function RecordSheet({
   const timestamp = done ? game.finishedAt : game.updatedAt
   const id = game.caseId
   const item = topics[id]
-  const { entries } = resolveRoute(game.path, id)
+  const { entries } = resolveGame(game)
   const summary = done
     ? entries.at(-1)!.choice.recap
     : game.path.length

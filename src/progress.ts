@@ -1,6 +1,20 @@
 import { caseSteps, resolveRoute, type CaseId, type Mode } from './case.ts'
 
-export type Game = { mode: Mode; path: number[]; caseId: CaseId; updatedAt?: number }
+import { investigationEdition, resolveInvestigation } from './investigaciones/index.ts'
+
+export type Game = {
+  mode: Mode
+  path: number[]
+  caseId: CaseId
+  updatedAt?: number
+  edition?: typeof investigationEdition
+}
+
+export function resolveGame({ edition, path, caseId }: Pick<Game, 'edition' | 'path' | 'caseId'>) {
+  return edition === investigationEdition
+    ? resolveInvestigation(path, caseId)
+    : resolveRoute(path, caseId)
+}
 export type Attempt = Game & { finishedAt: number | null }
 export type Progress = { active?: Game; results: Attempt[]; mode: Mode }
 export type Session = Progress & { page: 'catalog' | 'game' | 'progress'; viewing?: number }
@@ -21,21 +35,23 @@ function validate(data: Progress, legacy = false): Progress {
   if (!data || !modes.includes(data.mode) || !Array.isArray(data.results))
     throw Error('Progreso inválido')
   function read(game: Game, active: boolean): Game {
-    const { mode, path, caseId = legacy ? 'acceso' : undefined } = game
+    const { mode, path, edition, caseId = legacy ? 'acceso' : undefined } = game
     if (
       !caseId ||
       typeof caseId !== 'string' ||
       !Object.hasOwn(caseSteps, caseId) ||
       !modes.includes(mode) ||
       !Array.isArray(path) ||
-      (typeof resolveRoute(path, caseId).current === 'string') !== active
+      (edition !== undefined && edition !== investigationEdition) ||
+      (typeof resolveGame({ path, caseId, edition }).current !== 'object') !== active
     )
       throw Error('Recorrido inválido')
+    const restored = { mode, path, caseId, ...(edition ? { edition } : {}) }
     if (active && game.updatedAt !== undefined) {
       if (!validDate(game.updatedAt)) throw Error('Fecha inválida')
-      return { mode, path, caseId, updatedAt: game.updatedAt }
+      return { ...restored, updatedAt: game.updatedAt }
     }
-    return { mode, path, caseId }
+    return restored
   }
   const active = data.active === undefined ? undefined : read(data.active, true)
   const results = data.results.map((item) => {
@@ -101,13 +117,19 @@ export function restore(): Session {
 export function decide(session: Session, index: number, finishedAt: number): Session {
   if (!session.active || session.viewing !== undefined) return session
   const active = { ...session.active, path: [...session.active.path, index] }
-  if (typeof resolveRoute(active.path, active.caseId).current === 'string')
+  if (typeof resolveGame(active).current !== 'object')
     return { ...session, active: { ...active, updatedAt: finishedAt } }
   return {
     ...session,
     active: undefined,
     results: [
-      { caseId: active.caseId, mode: active.mode, path: active.path, finishedAt },
+      {
+        caseId: active.caseId,
+        mode: active.mode,
+        path: active.path,
+        ...(active.edition ? { edition: active.edition } : {}),
+        finishedAt,
+      },
       ...session.results,
     ],
   }
