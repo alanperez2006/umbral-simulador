@@ -10,7 +10,7 @@ export const emailInvestigation: Investigation = {
       source: 'Bandeja de Operaciones · 9:10',
       photo: 'correo',
       message: 'Un mensaje atribuido al proveedor del portal de facturas exige una actualización de cuenta antes de las 12:00. El aviso menciona la orden que Finanzas está esperando. Dos personas del equipo preguntan si también deben seguir las instrucciones.',
-      facts: [['Servicio', 'Portal de facturas'], ['Supuesto vencimiento', '12:00'], ['Canal confirmado', 'Pendiente']],
+      facts: [['Servicio', 'Portal de facturas'], ['Supuesto vencimiento', '12:00'], ['Canal confirmado', 'Pendiente'], ['Remitente', '«Soporte de cuentas»'], ['Área interesada', 'Finanzas']],
       evidence: [
         evidence('Correo recibido', 'Bandeja de Operaciones · 9:10', 'El nombre visible del remitente dice «Soporte de cuentas». El mensaje cita una orden real y pide actualizar el acceso siguiendo un botón. La dirección de respuesta es distinta a la del contacto registrado. La vista de evidencia muestra solo el contenido del aviso, sin enlaces activos.'),
         evidence('Registro del proveedor', 'Compras · 9:12', 'El proveedor tiene un contacto ya validado y un portal que se abre desde el marcador corporativo. El calendario registra una ventana de mantenimiento para mañana. No hay una actualización de cuentas programada para hoy.'),

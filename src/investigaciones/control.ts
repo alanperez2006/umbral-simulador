@@ -10,7 +10,7 @@ export const controlInvestigation: Investigation = {
       source: 'Cierre semanal · viernes 17:10',
       photo: 'control',
       message: 'El informe de la semana debe salir a las 17:30. El control de pagos duplicados figura en verde en el tablero, pero nadie adjuntó su revisión. Hay una remesa en cola y el gerente pide cerrar antes de que se vaya el suplente.',
-      facts: [['Control', 'Revisión de pagos duplicados'], ['Corte', '17:30'], ['Constancia', 'Sin adjuntar']],
+      facts: [['Control', 'Revisión de pagos duplicados'], ['Corte', '17:30'], ['Constancia', 'Sin adjuntar'], ['Frecuencia', 'Semanal'], ['Envío de remesa', '17:40']],
       evidence: [
         evidence('Tablero de seguimiento', 'Operaciones · viernes 17:10', 'La fila «revisión semanal» aparece en verde desde que se generó el archivo de pagos. El registro de revisión independiente, firma y sus observaciones está vacío. El suplente está disponible hasta las 17:30.'),
         evidence('Instrucción de cierre', 'Tesorería · viernes 17:15', 'Las órdenes observadas pueden retenerse por referencia sin parar pagos ya conciliados. El informe admite una salvedad por control pendiente. El siguiente envío de la remesa es a las 17:40.'),

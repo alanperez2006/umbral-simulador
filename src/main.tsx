@@ -2,7 +2,13 @@ import { StrictMode, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowRight,
-  ChartNoAxesColumnIncreasing as Level,
+  Calendar,
+  ChevronDown,
+  ClipboardCheck,
+  FileCheck2,
+  Landmark,
+  Mail,
+  ShieldCheck,
   Check,
   Square,
   SquareX,
@@ -16,7 +22,7 @@ import {
   Lightbulb,
   RotateCcw,
   Search,
-  Target,
+  Crosshair as Target,
   UserRound,
   X,
   CircleUserRound,
@@ -33,10 +39,6 @@ import {
   allSteps,
   steps,
 } from './case.ts'
-import '@fontsource/source-serif-4/latin-400.css'
-import '@fontsource/source-serif-4/latin-600.css'
-import '@fontsource/source-serif-4/latin-700.css'
-import '@fontsource/source-serif-4/latin-600-italic.css'
 import './style.css'
 
 import { cases, caseInfo, photo } from './catalog.ts'
@@ -70,6 +72,14 @@ function phasesFor(scene: Scene) {
   if (scene === 'pagina' || scene === 'datos') return ['Mensaje', 'Página', 'Respuesta']
   if (scene === 'confirmacion') return ['Mensaje', 'Verificación']
   return scene === 'seguimiento' ? ['Solicitud', 'Seguimiento'] : ['Solicitud', 'Alcance', 'Condiciones']
+}
+
+function Level() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+      <path d="M2 21v-6h4v6zM10 21V10h4v11zM18 21V3h4v18z" />
+    </svg>
+  )
 }
 
 function SessionProgress({ game, percent, open }: { game?: Game; percent: number; open: () => void }) {
@@ -126,8 +136,8 @@ function Catalog({
         <div className="eyebrow ruled">Simulador de decisiones</div>
         <h1>Cada decisión deja huella</h1>
         <p className="intro">
-          Abre un expediente de ciberseguridad o riesgo operacional. Analiza las evidencias, toma
-          decisiones y descubre sus consecuencias en casos ficticios.
+          Enfrenta casos simulados de ciberseguridad y riesgo operacional, analiza la información,
+          decide y descubre el impacto de tus elecciones en la organización.
         </p>
         <div className="modes">
           {modes.map((m, i) => (
@@ -139,7 +149,7 @@ function Catalog({
           <p aria-live="polite">
             <strong>Elige un modo:</strong>
             {session.mode === 'Aprendizaje'
-              ? 'Consulta pistas y conceptos clave mientras decides.'
+              ? 'Aprende con pistas o pon a prueba tus decisiones sin ayuda en Práctica.'
               : 'Decide sin ayudas y revisa tu análisis al final.'}
           </p>
         </div>
@@ -553,20 +563,23 @@ function DecisionOptions({
   choices,
   choose,
   access = false,
+  investigation = false,
 }: {
   choices: Pick<Choice, 'action' | 'detail'>[]
   choose: (i: number) => void
   access?: boolean
+  investigation?: boolean
 }) {
   return (
     <div className="options">
       {choices.map((choice, i) => {
-        const Icon = access ? [CheckSquare, Square, SquareX][i] : [FileText, Clock3, Layers][i]
+        const Icon = investigation ? Square : access ? [CheckSquare, Square, SquareX][i] : [FileText, Clock3, Layers][i]
         return (
           <button key={choice.action} className="option" onClick={() => choose(i)}>
             <span className="action">
               <span className="icon">
                 <Icon />
+                {investigation && <b aria-hidden="true">{'ABC'[i]}</b>}
                 {access && i === 1 && <b aria-hidden="true">?</b>}
               </span>
               {choice.action}
@@ -580,6 +593,26 @@ function DecisionOptions({
       })}
     </div>
   )
+}
+
+const factSymbols: Record<string, typeof FileText> = {
+  'Área usuaria': UsersRound, Usuaria: UserRound, Sistema: Layers, Autorización: KeyRound,
+  'Vigencia solicitada': Hourglass, 'Hora de respuesta': Clock3, Exportación: FileCheck2,
+  'Perfil limitado': UserRound, 'Estrategia elegida': Layers, Registro: ClipboardCheck,
+  'Difusión fuera del ticket': Mail, 'Gestión del hallazgo': ShieldCheck,
+  'Confirmación técnica': ClipboardCheck, 'Ruta inicial': Layers, Expediente: Folder,
+  'Difusión externa': Mail, Servicio: Layers, 'Supuesto vencimiento': Hourglass,
+  'Canal confirmado': ShieldCheck, Remitente: Mail, 'Área interesada': UsersRound,
+  'Evidencia del correo': Mail, 'Cuenta informada': UserRound, 'Cambios en facturas': FileCheck2,
+  Contención: ShieldCheck, Evento: KeyRound, 'Cambio de beneficiario': UserRound,
+  'Análisis previo': ClipboardCheck, Vencimiento: Clock3, 'Cambio de cuenta': Landmark,
+  'Pago observado': FileCheck2, 'Destinatarios adicionales': UsersRound,
+  'Liquidación bancaria': Landmark, Control: ClipboardCheck, Corte: Clock3,
+  Frecuencia: Calendar, 'Envío de remesa': Hourglass, 'Estado de cierre': ClipboardCheck,
+  Coincidencias: Layers, 'Confirmaciones definitivas': FileCheck2, ERP: Layers,
+  Banco: Landmark, 'Gestión del débito': Landmark, 'Registro digital': Layers,
+  'Próxima remesa': Calendar, Conciliación: ClipboardCheck, 'Control siguiente': Calendar,
+  'Impacto financiero': Landmark,
 }
 
 function InvestigationDossier({
@@ -618,40 +651,42 @@ function InvestigationDossier({
           <div className="message" data-photo={step.photo}>
             <img className="photo" alt="" src={photo(step.photo)} />
             <p className="intro">{step.message}</p>
+            <section className="evidence" aria-label="Evidencias de la etapa">
+              <div className="evidence-docs">
+                {step.evidence.map((document) => (
+                  <details key={document.title}>
+                    <summary>
+                      <FileText aria-hidden="true" />
+                      <span>{document.title}<small>{document.source}</small></span>
+                      <ArrowRight aria-hidden="true" />
+                    </summary>
+                    <p>{document.text}</p>
+                  </details>
+                ))}
+              </div>
+            </section>
           </div>
-          <section className="evidence" aria-label="Evidencias de la etapa">
-            <h2 className="eyebrow">Evidencias de la etapa</h2>
-            <div className="evidence-docs">
-              {step.evidence.map((document) => (
-                <details key={document.title}>
-                  <summary>
-                    <FileText aria-hidden="true" />
-                    <span>{document.title}<small>{document.source}</small></span>
-                    <ArrowRight aria-hidden="true" />
-                  </summary>
-                  <p>{document.text}</p>
-                </details>
-              ))}
-            </div>
-          </section>
           {mode === 'Aprendizaje' && <Help step={step} />}
           <div className="rowline decision">
             <span className="eyebrow">Tu decisión</span>
             <em>{step.question}</em>
           </div>
-          <DecisionOptions choices={step.choices} choose={choose} />
+          <DecisionOptions investigation choices={step.choices} choose={choose} />
         </div>
       </section>
       <aside className="stack">
         <div className="sheet">
           <h2 className="eyebrow">Dossier del caso</h2>
           <ul className="facts">
-            {step.facts.map(([label, value]) => (
-              <li key={label}>
-                <FileText aria-hidden="true" />
-                <span><b>{label}</b> {value}</span>
-              </li>
-            ))}
+            {step.facts.map(([label, value]) => {
+              const FactIcon = factSymbols[label] ?? FileText
+              return (
+                <li key={label}>
+                  <FactIcon aria-hidden="true" />
+                  <span><b>{label}</b> {value}</span>
+                </li>
+              )
+            })}
           </ul>
           {entries.length > 0 && (
             <details className="trail">
@@ -670,6 +705,11 @@ function InvestigationDossier({
       </aside>
     </div>
   )
+}
+
+function stepPhoto(scene: GameEntries[number]['scene'], step: GameEntries[number]['step'], index: number) {
+  if ('photo' in step) return step.photo
+  return scene in steps ? ['solicitud', 'alcance', 'condiciones'][index] : photos[scene as Scene]
 }
 
 function Results({
@@ -695,22 +735,21 @@ function Results({
           </div>
           {entries.map(({ scene, step, choice }, i) => (
             <div className="entry" key={step.phase}>
-              <img
-                src={photo(
-                  typeof scene === 'number' && 'photo' in step
-                    ? step.photo
-                    : typeof scene === 'string' && scene in steps
-                      ? ['solicitud', 'alcance', 'condiciones'][i]
-                      : photos[scene as Scene],
-                )}
-                className="photo"
-                alt=""
-              />
+              <span className="snapshot" data-photo={stepPhoto(scene, step, i)}>
+                <img className="photo" alt="" src={photo(stepPhoto(scene, step, i))} />
+              </span>
               <div>
                 <span>0{i + 1}</span>
                 <h3>{step.phase}</h3>
                 <p>{choice.recap}</p>
-                {'impact' in choice && <p className="impact">{choice.impact}</p>}
+                {'impact' in choice && (
+                  <details>
+                    <summary aria-label={`Consecuencia de ${step.phase}`}>
+                      Ver efecto <ChevronDown aria-hidden="true" />
+                    </summary>
+                    <p className="impact">{choice.impact}</p>
+                  </details>
+                )}
               </div>
             </div>
           ))}

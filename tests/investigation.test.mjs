@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { investigationEdition, investigations, resolveInvestigation } from '../src/investigaciones/index.ts'
 import { decide, parseBackup, resolveGame, serialize } from '../src/progress.ts'
-import { investigationPaths } from './check-routes.mjs'
+import { investigationPaths, openingFacts } from './check-routes.mjs'
 
 for (const [id, definition] of Object.entries(investigations)) {
   test(id + ' · completa todas las combinaciones de cinco decisiones', () => {
@@ -23,7 +23,8 @@ for (const [id, definition] of Object.entries(investigations)) {
       assert.equal(position, path.length)
       assert.equal(step.phase, phases[position])
       assert.equal(phases.length, definition.steps.length)
-      assert.equal(step.facts.length, 3)
+      assert.equal(step.facts.length, position === 0 ? 5 : 3)
+      if (position === 0) assert.deepEqual(step.facts.slice(3), openingFacts[id])
       assert.ok(step.evidence.length >= 2)
       for (const doc of step.evidence) {
         assert.ok(doc.title.trim() && doc.source.trim())

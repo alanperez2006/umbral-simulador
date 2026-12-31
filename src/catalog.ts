@@ -18,7 +18,7 @@ export const cases = [
     category: 'Ciberseguridad',
     level: 'Media',
     time: '6–9',
-    text: 'Operaciones solicita un acceso urgente. El perfil incluye permisos adicionales. ¿Cómo tramitas el pedido?',
+    text: 'Operaciones solicita acceso urgente a un sistema de clientes. El perfil incluye permisos adicionales. ¿Cómo tramitas el pedido?',
     tags: 'Accesos · Privilegios · Exposición',
   },
   {
@@ -40,7 +40,7 @@ export const cases = [
     category: 'Riesgo operacional',
     level: 'Alta',
     time: '7–10',
-    text: 'Falta la constancia de la revisión semanal de pagos. ¿Qué incluyes en el informe de cierre?',
+    text: 'El tablero de pagos figura en verde, pero falta la constancia de revisión. ¿Cómo gestionas el cierre y qué informas?',
     tags: 'Controles · Evidencia · Impacto',
   },
 ] as const

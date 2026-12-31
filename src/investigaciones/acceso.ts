@@ -10,7 +10,7 @@ export const accessInvestigation: Investigation = {
       source: 'Solicitud de acceso · 8:45',
       photo: 'credencial',
       message: 'Una clienta disputa una conciliación. Andrea debe preparar la respuesta y Operaciones pide el perfil completo para que pueda empezar ya. El ticket quedó pendiente desde ayer. Tienes que definir cómo avanzará mientras se tramita la autorización.',
-      facts: [['Área usuaria', 'Operaciones'], ['Sistema', 'Gestión de clientes'], ['Autorización', 'Sin registrar']],
+      facts: [['Área usuaria', 'Operaciones'], ['Sistema', 'Gestión de clientes'], ['Autorización', 'Sin registrar'], ['Usuaria', 'Andrea'], ['Vigencia solicitada', 'Tres días']],
       evidence: [
         evidence('Ticket de acceso', 'Operaciones · 8:45', 'Pedido: tres días con el perfil de Operaciones completo. Trabajo declarado: revisar dos registros de la clienta y comprobar su estado. Adjuntos: ninguno. El perfil incluye consulta y descarga masiva, aunque el ticket no explica para qué se necesita descargar.'),
         evidence('Compromiso de respuesta', 'Atención al Cliente · 8:51', 'La respuesta sale hoy a las 11:00. La clienta solo necesita confirmar si se registraron dos operaciones. El borrador ya está preparado y le faltan esos dos datos. Un archivo completo de clientes no forma parte de la respuesta.'),

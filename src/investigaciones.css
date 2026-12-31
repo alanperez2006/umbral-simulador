@@ -1,123 +1,247 @@
 .investigation .steps {
-  gap: 0.45rem;
-  padding-inline: 0;
+  gap: 1.85vw;
+  padding-inline: 2.6vw;
 }
-
 .investigation .steps li {
   flex: 1;
   min-width: 0;
   width: auto;
-  font-size: 1rem;
+  font-size: 1.12rem;
+  font-weight: 465;
+  padding-inline: 0.3rem;
+  gap: 0.55em;
 }
-
+.investigation .steps [aria-current] {
+  font-weight: 655;
+}
 .investigation .steps li[data-complete='true'] span {
   color: var(--wine);
   background: #efd8bd;
   border-color: var(--wine);
 }
-
 .investigation .message {
-  padding-block: 0.65rem;
+  row-gap: 0.56rem;
+  padding-block: 0.36rem;
 }
-
 .investigation .message .photo {
-  max-height: 7rem;
+  grid-row: 1/3;
+  max-height: 9.43rem;
+  align-self: start;
 }
-
 .investigation .message .intro,
 .investigation .facts li span {
   overflow-wrap: anywhere;
 }
-
 .investigation .facts li span {
   display: block;
 }
-
-.evidence {
-  margin: 0.55rem 0 1rem;
-  padding-top: 0.7rem;
-  border-top: 1px solid var(--rule);
-}
-
-.evidence h2 {
-  color: var(--wine);
-  margin-bottom: 0.5rem;
-}
-
 .evidence-docs {
   display: grid;
   align-items: start;
-  gap: 0.65rem;
+  gap: 0.42rem;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-
 .evidence details,
 .trail {
-  border-color: var(--rule);
-  background: #fff9ed80;
+  border: 1px solid transparent;
+  background: #ce944430;
   margin-top: 0;
 }
-
-.evidence summary {
-  align-items: flex-start;
-  font-size: 1rem;
-  padding: 0.66rem 0.72rem;
+.evidence details[open] {
+  grid-column: 1/-1;
 }
-
+.evidence details:hover,
+.evidence details[open],
+.trail:hover {
+  border-color: var(--rule);
+}
+.evidence summary {
+  font-size: max(15px, 0.96rem);
+  padding: 0.44rem 0.55rem;
+  line-height: 1.25;
+  gap: 0.42rem;
+}
 .evidence summary small {
   display: block;
-  font-size: 0.82rem;
+  font-size: max(14px, 0.84rem);
   font-weight: 400;
 }
-
 .evidence summary svg,
 .trail summary svg {
   color: var(--wine);
 }
-
+.evidence summary svg:first-child {
+  font-size: 1.24em;
+}
 .evidence summary svg:last-child {
   margin-left: auto;
 }
-
 .evidence details p,
 .trail ol {
   overflow-wrap: anywhere;
-  font-size: 0.95rem;
+  font-size: 0.97rem;
 }
-
 .trail {
   margin: 0.75rem 0;
 }
-
 .trail summary {
   font-size: 1rem;
 }
-
 .trail ol {
   padding: 0 0.8rem 0.8rem 2.05rem;
 }
-
 .trail li + li {
   margin-top: 0.4rem;
 }
-
-.entry .impact {
-  padding-left: 0.65rem;
-  border-left: 2px solid var(--rule);
-  line-height: 1.3;
-  margin-bottom: 0.35rem;
+.investigation .action .icon b {
+  font-size: 0.74em;
 }
-
+.investigation-results .entry {
+  grid-template-columns: 21% 1fr;
+  gap: 0.6rem;
+}
+.investigation-results .entry img {
+  max-height: 4.04rem;
+}
+.investigation-results .entry > div {
+  position: relative;
+  padding-right: 0;
+}
+.entry details {
+  margin: 0;
+  grid-column: 2;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+.entry summary {
+  position: absolute;
+  right: 0;
+  top: 0;
+  gap: 0.25em;
+  padding: 0.2rem;
+  font-size: max(14px, 0.81rem);
+  color: var(--wine);
+  font-weight: 520;
+}
+.entry details[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.entry .impact {
+  padding: 0 0 0 0.65rem;
+  border-left: 2px solid var(--wine);
+  line-height: 1.25;
+  margin-bottom: 0.4rem;
+}
+.investigation-results .entry h3 {
+  padding-right: 5rem;
+  font-size: 1.4rem;
+}
+.investigation-results .entry p {
+  margin-top: 0.2rem;
+}
 @media (min-width: 1001px) {
+  .investigation .document {
+    margin-left: 0.43rem;
+  }
+  .investigation .steps li {
+    padding-block: 0.18em;
+  }
+  .investigation .steps span {
+    height: 1.8em;
+    width: 1.8em;
+  }
+  .investigation .document .sheet {
+    padding: 0.74rem 1.55rem 0.9rem;
+  }
+  .investigation .document .rowline {
+    padding-bottom: 0.58rem;
+  }
+  .investigation .message {
+    padding-inline: 0;
+    grid-template-columns: 29% 1fr;
+  }
+  .investigation .message .intro {
+    font-size: max(18px, 1.105rem);
+    line-height: 1.15;
+  }
+  .investigation .options {
+    margin-inline: -0.55rem;
+  }
+  .investigation .option {
+    gap: 0.42rem;
+    padding: 0.66rem 0.6rem;
+  }
+  .investigation .detail {
+    line-height: 1.17;
+  }
+  .investigation .action .icon,
+  .investigation .action svg {
+    width: 2.1rem;
+    height: 2.1rem;
+  }
+  .investigation .action {
+    gap: 0.38rem;
+    font-size: clamp(19px, 1.41vw, 27px);
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+  }
+  .investigation .action .icon b {
+    font-size: 0.88em;
+  }
+  .investigation aside .sheet {
+    padding-inline: 0.9rem;
+  }
+  .investigation .facts li {
+    min-height: 2.26rem;
+    padding-block: 0.46rem;
+    line-height: 1.2;
+  }
+  .investigation .help details {
+    border-color: #4f2927;
+    border-radius: 0.7rem;
+  }
+  .investigation .help summary svg:first-child {
+    font-size: 1.72rem;
+    stroke-width: 1.45;
+  }
+  .investigation .facts {
+    margin-bottom: 0;
+    padding-bottom: 0.4rem;
+  }
+  .investigation aside .help {
+    padding-top: 1.35rem;
+  }
+  .investigation-results .analysis .intro {
+    font-size: max(17px, 1.03rem);
+    margin-top: 0.52rem;
+  }
   .investigation-results .analysis {
     align-self: start;
   }
-
   .investigation-results .lesson {
     margin-top: 0;
   }
+  .investigation-results > .stack .sheet {
+    padding-left: 1.58rem;
+  }
 }
-
+@media (max-width: 1200px) {
+  .investigation .steps {
+    gap: 1.1vw;
+    padding-inline: 0.5vw;
+  }
+  .investigation .steps li {
+    font-size: 1rem;
+    gap: 0.32em;
+  }
+  .investigation .message .photo {
+    align-self: center;
+  }
+  .evidence summary {
+    padding-inline: 0.42rem;
+  }
+}
 @media (max-width: 760px) {
   .investigation .steps li {
     font-size: clamp(0.64rem, 3.2vw, 0.9rem);
@@ -126,30 +250,46 @@
     border-radius: 8px;
     padding: 0.35rem 0.08rem;
   }
-
   .investigation .steps::before {
     display: none;
   }
-
   .investigation .message {
     display: flow-root;
   }
-
   .investigation .message .photo {
     float: right;
-    width: min(28%, 6rem);
+    width: min(33%, 7rem);
     margin: 0.18rem 0 0.4rem 0.55rem;
   }
-
   .evidence-docs {
+    clear: both;
+    padding-top: 0.8rem;
     grid-template-columns: 1fr;
   }
-
   .evidence summary {
-    align-items: center;
+    padding: 0.55rem 0.68rem;
+    font-size: 1rem;
   }
-
   .evidence details p {
     font-size: 1rem;
+  }
+  .investigation-results .entry > div {
+    display: block;
+  }
+  .investigation-results .entry > div > span {
+    float: left;
+    margin-right: 0.45rem;
+    padding-inline: 0.48rem;
+  }
+  .investigation-results .entry h3 {
+    font-size: 1.3rem;
+    padding-right: 0;
+  }
+  .entry summary {
+    position: static;
+    padding: 0.36rem 0;
+  }
+  .investigation-results .entry {
+    padding-block: 0.7rem;
   }
 }

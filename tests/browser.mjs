@@ -16,7 +16,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 async function checkLayout(page) {
   const overflow = await page.evaluate(() => {
     const items = document.querySelectorAll(
-      'header button, .file button, .steps li, .action, .option, .intro, .facts li, .controls button, .entry p, .evidence summary, .headingResult, .help summary, details[open] p, .score-sheet button, .record button, .drawer-sheet strong, .learning, .backups button, .progress-page h1',
+      'header button, .file button, .steps li, .action, .option, .intro, .facts li, .controls button, .entry p, .entry summary, .evidence summary, .headingResult, .help summary, details[open] p, .score-sheet button, .record button, .drawer-sheet strong, .learning, .backups button, .progress-page h1',
     )
     return [...items]
       .filter((el) => {
@@ -89,6 +89,15 @@ async function checkRoute(page, id, mode, key, title, inspectEvidence) {
     await page.locator('.entry p:not(.impact)').allTextContents(),
     entries.map((e) => e.choice.recap),
   )
+  if (inspectEvidence) {
+    const disclosures = page.locator('.entry details')
+    assert.equal(await disclosures.count(), entries.length)
+    for (const row of await disclosures.all()) {
+      assert.ok(await row.locator('.impact').isHidden())
+      await row.locator('summary').click()
+      assert.ok(await row.locator('.impact').isVisible())
+    }
+  }
   assert.deepEqual(await page.locator('.entry .impact').allTextContents(), entries.map((e) => e.choice.impact))
   assert.deepEqual(await page.locator('.analysis .intro').allTextContents(), [
     current.considered,

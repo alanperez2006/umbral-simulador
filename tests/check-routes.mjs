@@ -104,3 +104,10 @@ export const investigationPaths = {
     '01200': 'Incidencia en seguimiento con acciones pendientes',
   },
 }
+
+// Datos visibles en el dossier al abrir cada investigación.
+export const openingFacts = {
+  acceso: [['Usuaria', 'Andrea'], ['Vigencia solicitada', 'Tres días']],
+  correo: [['Remitente', '«Soporte de cuentas»'], ['Área interesada', 'Finanzas']],
+  control: [['Frecuencia', 'Semanal'], ['Envío de remesa', '17:40']],
+}

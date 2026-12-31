@@ -18,7 +18,7 @@
     "node": ">=22.18.0"
   },
   "dependencies": {
-    "@fontsource/source-serif-4": "^5.2.0",
+    "@fontsource-variable/source-serif-4": "^6.0.3",
     "lucide-react": "^0.562.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
