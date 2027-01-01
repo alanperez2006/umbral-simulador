@@ -7,7 +7,7 @@ const photosByPath = import.meta.glob<string>(
     import: 'default',
   },
 )
-export const photo = (name: string) => photosByPath['./archivo/' + name + '.webp']
+export const photo = (name: string) => photosByPath['./archivo/' + (name === 'muelle' ? 'condiciones' : name) + '.webp']
 
 export const cases = [
   {
@@ -42,6 +42,17 @@ export const cases = [
     time: '7–10',
     text: 'El tablero de pagos figura en verde, pero falta la constancia de revisión. ¿Cómo gestionas el cierre y qué informas?',
     tags: 'Controles · Evidencia · Impacto',
+  },
+  {
+    name: 'El último turno del muelle',
+    shortTitle: 'Turnos en papel',
+    subtitle: 'Reservas manuales durante una caída del sistema',
+    image: 'muelle',
+    category: 'Riesgo operacional',
+    level: 'Media',
+    time: '6–9',
+    text: 'El portal de reservas cae antes del último turno de descarga. Tres conductores esperan. ¿Cómo recibes y regularizas sus solicitudes?',
+    tags: 'Continuidad · Contingencia · Reservas',
   },
 ] as const
 export function caseInfo(id: CaseId) {

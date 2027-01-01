@@ -7,6 +7,7 @@ import { investigationPaths } from './check-routes.mjs'
 const ids = Object.keys(caseSteps)
 const caseTitles = {
   acceso: accessTitle,
+  muelle: 'El último turno del muelle',
   correo: 'Una actualización pendiente',
   control: 'El control que no llegó al cierre',
 }
@@ -50,6 +51,10 @@ async function checkRoute(page, id, mode, key, title, inspectEvidence) {
     assert.equal(await page.locator('.crumb b').textContent(), number)
     assert.equal(await page.locator('.message .intro').textContent(), step.message)
     const facts = await page.locator('.facts li').allTextContents()
+    if (id === 'muelle' && key === '12012') {
+      const states = ['Fuera de línea', 'Talonario único', 'Una reserva con dos firmas', 'Reintentos en pausa', 'Cruce por guía']
+      assert.ok(facts.some((fact) => fact.includes(states[i])), states[i])
+    }
     assert.equal(facts.length, step.facts.length)
     for (const [index, [label, value]] of step.facts.entries()) {
       assert.ok(facts[index].includes(label) && facts[index].includes(value), label)
@@ -209,7 +214,7 @@ async function checkSession(page) {
 async function checkProgress(page) {
   const click = (name) => page.getByRole('button', { name, exact: true }).click()
   await click('Mi progreso')
-  assert.equal(await page.locator('.ring strong').innerText(), '67 %')
+  assert.equal(await page.locator('.ring strong').innerText(), Math.round(200 / ids.length) + ' %')
   assert.equal(await page.locator('.record.completed').count(), 2)
   await click('Filtros')
   await page.getByLabel('Filtrar por expediente').selectOption('acceso')
@@ -231,9 +236,9 @@ async function checkProgress(page) {
   await click('Continuar caso')
   for (let i = 0; i < 4; i++) await page.locator('.option').first().click()
   await click('Mi progreso')
-  assert.equal(await page.locator('.ring strong').innerText(), '100 %')
+  assert.equal(await page.locator('.ring strong').innerText(), Math.round(300 / ids.length) + ' %')
   await another.locator('.record.completed').nth(2).waitFor()
-  assert.equal(await another.locator('.ring strong').innerText(), '100 %')
+  assert.equal(await another.locator('.ring strong').innerText(), Math.round(300 / ids.length) + ' %')
   await another.close()
   const input = page.locator('input[type=file]')
   await input.setInputFiles({
@@ -285,6 +290,34 @@ async function run(width) {
   )
   assert.doesNotMatch(await page.locator('[data-photo="control"] .stamp').textContent(), /omitido/i)
   await checkLayout(page)
+  const search = page.getByRole('searchbox')
+  await search.fill('caida del sistema')
+  assert.equal(await page.locator('.file').count(), 1)
+  await page.getByRole('button', { name: 'Ciberseguridad (0)' }).click()
+  assert.equal(await page.locator('.file').count(), 0)
+  await page.getByRole('button', { name: 'Riesgo operacional (1)' }).click()
+  assert.equal(await page.locator('.file .ruled').textContent(), 'Caso 04')
+  await page.locator('.file button').click()
+  await page.locator('.option').nth(1).click()
+  await page.reload()
+  assert.equal(await page.locator('.steps [aria-current]').textContent(), '2Cupos')
+  await page.getByRole('button', { name: 'Mi progreso', exact: true }).click()
+  const dock = page.locator('.drawer[data-case="muelle"]')
+  assert.equal(await dock.locator('.stamp').textContent(), 'En curso')
+  await dock.click()
+  assert.match(await page.locator('.facts').textContent(), /Talonario único/)
+  for (const i of [2, 0, 1, 2]) await page.locator('.option').nth(i).click()
+  await page.getByRole('button', { name: 'Mi progreso', exact: true }).click()
+  assert.equal(await dock.locator('.stamp').textContent(), 'Completado')
+  assert.equal(await page.locator('.ring strong').textContent(), Math.round(100 / ids.length) + ' %')
+  await dock.click()
+  assert.match(await page.locator('.headingResult p').textContent(), /Tres viajes conciliados/)
+  await page.evaluate(() => {
+    localStorage.removeItem('umbral.progreso.2')
+    sessionStorage.removeItem('umbral.progreso.2')
+  })
+  await page.reload()
+  await page.locator('.tabs button').first().click()
   for (const mode of ['Aprendizaje', 'Práctica']) {
     await page.getByRole('button', { name: mode, exact: true }).click()
     for (const id of ids) {

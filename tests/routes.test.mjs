@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { caseSteps, resolveRoute, steps } from '../src/case.ts'
+import { legacyCaseSteps as caseSteps, resolveRoute, steps } from '../src/case.ts'
 
 import { checkRoutes, expected } from './check-routes.mjs'
 
-test('Cada expediente tiene una lista independiente de desenlaces esperados', () => {
+test('Cada expediente original tiene una lista independiente de desenlaces esperados', () => {
   assert.deepEqual(Object.keys(caseSteps).sort(), Object.keys(expected).sort())
   const names = Object.values(caseSteps).flatMap((steps) => Object.keys(steps))
   assert.equal(new Set(names).size, names.length, 'Dos expedientes comparten un identificador de escena')

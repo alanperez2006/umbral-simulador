@@ -2,11 +2,13 @@ import type { CaseId } from '../case.ts'
 import { accessInvestigation } from './acceso.ts'
 import { emailInvestigation } from './correo.ts'
 import { controlInvestigation } from './control.ts'
+import { dockInvestigation } from './muelle.ts'
 
 export const investigations = {
   acceso: accessInvestigation,
   correo: emailInvestigation,
   control: controlInvestigation,
+  muelle: dockInvestigation,
 }
 
 export const investigationEdition = 'investigacion' as const

@@ -1,3 +1,4 @@
+import { investigations } from './investigaciones/index.ts'
 import { emailSteps, type EmailScene } from './email.ts'
 import { controlSteps, type ControlScene } from './control.ts'
 export type Mode = 'Aprendizaje' | 'Práctica'
@@ -287,14 +288,16 @@ export const steps: Record<AccessScene, Step> = {
   },
 }
 
-export const caseSteps = { acceso: steps, correo: emailSteps, control: controlSteps }
+export const caseSteps = investigations
+export const legacyCaseSteps = { acceso: steps, correo: emailSteps, control: controlSteps }
 export type CaseId = keyof typeof caseSteps
-const roots: { [Id in CaseId]: keyof (typeof caseSteps)[Id] } = {
+type LegacyId = keyof typeof legacyCaseSteps
+const roots: { [Id in LegacyId]: keyof (typeof legacyCaseSteps)[Id] } = {
   acceso: 'solicitud',
   correo: 'mensaje',
   control: 'cierre',
 }
-export const allSteps: Record<Scene, Step> = Object.assign({}, ...Object.values(caseSteps))
+export const allSteps: Record<Scene, Step> = Object.assign({}, ...Object.values(legacyCaseSteps))
 
 export interface Entry {
   scene: Scene
@@ -305,7 +308,7 @@ export interface Entry {
 // Reconstruct the route from choices, so a saved result cannot diverge from its history.
 export function resolveRoute(path: number[], caseId: CaseId = 'acceso') {
   if (!Object.hasOwn(roots, caseId)) throw Error('Expediente inválido')
-  let current: Scene | Outcome = roots[caseId]
+  let current: Scene | Outcome = roots[caseId as LegacyId]
   const entries: Entry[] = []
   for (const index of path) {
     if (typeof current !== 'string' || !Number.isInteger(index)) throw Error('Ruta inválida')

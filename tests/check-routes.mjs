@@ -97,6 +97,15 @@ export const investigationPaths = {
     '22222': 'Incidente cerrado con evidencia pendiente',
     '02100': 'Incidente delimitado con seguimiento abierto',
   },
+  muelle: {
+    '00000': 'Portal recuperado, atención sin verificar',
+    '11111': 'Revisión programada fuera de plazo',
+    '22222': 'Regularización pendiente por guía',
+    '12012': 'Tres viajes conciliados y relevo en plazo',
+    '12002': 'Dos registros para un solo viaje',
+    '10012': 'Cupo manual pendiente de validación',
+    '12112': 'Relevo con observaciones documentadas',
+  },
   control: {
     '00000': 'Alertas delimitadas y control reanudado',
     '11111': 'Revisión tardía cerrada antes de conciliar',
@@ -107,6 +116,7 @@ export const investigationPaths = {
 
 // Datos visibles en el dossier al abrir cada investigación.
 export const openingFacts = {
+  muelle: [['Corte', '15:30'], ['Último turno', '16:00']],
   acceso: [['Usuaria', 'Andrea'], ['Vigencia solicitada', 'Tres días']],
   correo: [['Remitente', '«Soporte de cuentas»'], ['Área interesada', 'Finanzas']],
   control: [['Frecuencia', 'Semanal'], ['Envío de remesa', '17:40']],

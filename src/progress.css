@@ -493,6 +493,10 @@
   background-position: center;
   clip-path: polygon(1% 18%, 52% 12%, 59% 2%, 72% 2%, 69% 11%, 90% 7%, 100% 84%, 10% 99%);
 }
+.record-photo.muelle {
+  background: url('./archivo/condiciones.webp') center/contain no-repeat;
+  clip-path: none;
+}
 .record-photo.control {
   background-position: center bottom;
   clip-path: polygon(1% 16%, 58% 9%, 62% 2%, 77% 2%, 76% 8%, 93% 6%, 100% 88%, 10% 99%);

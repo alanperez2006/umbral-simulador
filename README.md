@@ -11,6 +11,7 @@ Simulador en español de decisiones de seguridad de la información y riesgo ope
 | 01 · Un acceso para ayer | Permisos efectivos, continuidad y revisión de registros de auditoría |
 | 02 · Una actualización pendiente | Correo sospechoso, contención de cuentas y protección de pagos |
 | 03 · El control que no llegó al cierre | Revisión semanal, conciliación y continuidad del control |
+| 04 · El último turno del muelle | Continuidad manual, autorización de turnos y recuperación del servicio |
 
 Cada investigación tiene cinco etapas y al menos dos documentos por etapa. Las decisiones cambian la evidencia que se presenta y el análisis final. Los documentos del caso de correo son simulados y carecen de enlaces activos.
 
@@ -31,7 +32,7 @@ Usa Node.js 22.18 o posterior y npm. Ejecuta `npm ci` y luego `npm run dev`. Vit
 
 | Comando | Función |
 | --- | --- |
-| `npm test` | Comprueba las 729 combinaciones de la edición ampliada y las 29 rutas originales |
+| `npm test` | Comprueba las 972 combinaciones de la edición ampliada y las 29 rutas originales |
 | `npm run build` | Comprueba los tipos y genera la aplicación estática en `dist/` |
 | `npm run offline` | Genera `dist-offline/index.html` para abrir el simulador sin conexión |
 | `npm run preview` | Sirve la compilación local para revisarla |
@@ -48,6 +49,6 @@ Al ejecutar `npm run build` o `npm run offline` se comprueban primero las rutas 
 
 Para la revisión completa, después de `npm ci` instala Chromium con `npx playwright install chromium` una vez y ejecuta `npm run verify`. Si ya tienes un ejecutable compatible, puedes indicar su ruta en la variable de entorno `CHROMIUM_PATH`.
 
-La revisión completa genera las versiones web y sin conexión. Playwright abre el HTML sin red y recorre cuatro rutas de cada caso en ambos modos con anchos de 390 y 1440 píxeles. Comprueba las ayudas, la información del expediente, las decisiones, los resultados y la recuperación de la sesión. También termina varios casos seguidos para detectar si el filtro **Completados** o **Mi progreso** pierde resultados. Comprueba la reanudación en otra pestaña y la exportación, cancelación e importación de copias del historial.
+La revisión completa genera las versiones web y sin conexión. Playwright abre el HTML sin red y recorre al menos cuatro rutas de cada caso en ambos modos con anchos de 390 y 1440 píxeles. Comprueba las ayudas, la información del expediente, las decisiones, los resultados y la recuperación de la sesión. También termina varios casos seguidos para detectar si el filtro **Completados** o **Mi progreso** pierde resultados. Comprueba la reanudación en otra pestaña y la exportación, cancelación e importación de copias del historial.
 
 GitHub Actions ejecuta la misma revisión al subir cambios o abrir y actualizar una solicitud de incorporación. La revisión editorial y visual de cada nuevo guion se detalla en [AGENTS.md](AGENTS.md).

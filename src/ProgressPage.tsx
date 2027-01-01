@@ -83,6 +83,13 @@ const topics = {
     serial: '000745',
     intro: 'Revisa qué evidencia permite saber si se completó el control de pagos.',
   },
+  muelle: {
+    icon: CalendarDays,
+    title: 'Continuidad operativa',
+    name: 'Turnos en papel',
+    serial: '000746',
+    intro: 'Distingue qué acredita una copia de recepción y qué permite asignar un turno.',
+  },
 } satisfies Record<
   CaseId,
   {

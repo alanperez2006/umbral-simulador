@@ -70,3 +70,18 @@ test('Una copia anterior conserva el guion y una nueva recuerda su edición al j
   assert.deepEqual(parseBackup(serialize(finished)).results, finished.results)
   assert.throws(() => parseBackup(serialize({ ...restored, active: { ...active, edition: 'otro' } })))
 })
+
+test('Muelle · la cola, el pase y la reserva son evidencias distintas', () => {
+  const step = (...path) => resolveInvestigation(path, 'muelle').investigation.step
+  assert.match(step(1, 0).facts[0][1], /Solo firma/)
+  assert.match(step(1, 2).facts[0][1], /dos firmas/)
+  assert.match(step(1, 2, 1).evidence[0].text, /rechazada/)
+  assert.match(step(1, 2, 2).evidence[0].text, /borró/)
+  assert.match(step(1, 2, 0, 0).evidence[0].text, /dos filas.*en pausa/)
+  assert.doesNotMatch(step(1, 2, 0, 1).evidence[0].text, /en pausa/)
+  assert.match(step(1, 2, 0, 2).evidence[0].text, /Solo R8/)
+  const active = { mode: 'Práctica', edition: investigationEdition, caseId: 'muelle', path: [1, 2, 0] }
+  const data = { active, mode: active.mode, results: [] }
+  assert.deepEqual(parseBackup(serialize(data)), data)
+  assert.throws(() => parseBackup(serialize({ ...data, active: { ...active, edition: undefined } })))
+})

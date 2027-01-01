@@ -2407,6 +2407,9 @@ aside.stack > .sheet,
 .hero[data-case='correo'] {
   --exhibit: url('./archivo/correo.webp');
 }
+.hero[data-case='muelle'] {
+  --exhibit: url('./archivo/condiciones.webp');
+}
 .hero[data-case='control'] {
   --exhibit: url('./archivo/control.webp');
 }
